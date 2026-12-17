@@ -262,6 +262,10 @@ def _hydrate_serverless_session(token: str, payload: dict[str, Any]) -> None:
             """,
             (token, uid, oid, role, 1 if is_demo else 0, payload["csrf"], exp_iso, now_iso),
         )
+    if is_demo and oid == "demo-nexora-tech":
+        from backend.demo_seed import seed_nexora_demo
+
+        seed_nexora_demo(reset=False)
 
 
 def get_session_context(session_id: str) -> Optional[dict[str, Any]]:
