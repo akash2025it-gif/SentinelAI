@@ -87,7 +87,7 @@ app.add_middleware(
 
 
 def _set_session_cookie(response: Response, request: Request, session_id: str) -> None:
-    is_https = request.url.scheme == "https"
+    is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
     response.set_cookie(
         key=COOKIE_NAME,
         value=session_id,
@@ -685,7 +685,7 @@ if FRONTEND_DIR.exists():
         sid = request.cookies.get(COOKIE_NAME)
         if sid and get_session_context(sid):
             return RedirectResponse(url="/app/dashboard", status_code=302)
-        return FileResponse(FRONTEND_DIR / "login.html")
+        return FileResponse(FRONTEND_DIR / "landing.html")
 
     @app.get("/login")
     def serve_login(request: Request):

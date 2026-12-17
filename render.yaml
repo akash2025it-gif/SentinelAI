@@ -5,6 +5,7 @@ services:
     branch: backend-integration
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
     envVars:
       - key: APP_MODE
         value: simulation
