@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Documentation — SentinelAI</title>
+  <link rel="stylesheet" href="/public.css" />
+  <script src="/auth.js" defer></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="/" class="brand-link">
+        <img src="/assets/sentinel-logo.svg" alt="SentinelAI Logo" />
+        <span>SentinelAI</span>
+      </a>
+      <nav class="nav-links" id="pub-nav-links">
+        <a href="/">Home</a>
+        <a href="/docs/product" style="color:var(--pub-brand);">Documentation</a>
+        <a href="/about">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="/login" class="btn btn-ghost">Log In</a>
+        <button class="btn btn-primary" data-launch-demo>Launch Interactive Demo</button>
+      </div>
+      <button class="mobile-toggle" id="pub-mobile-toggle" aria-label="Toggle Menu">&#9776;</button>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container" style="max-width:900px;">
+      <span class="eyebrow">Technical Documentation</span>
+      <h1 style="font-size:2.4rem; margin-bottom:1rem;">SentinelAI Architecture &amp; Security Model</h1>
+      <p style="color:var(--pub-text); margin-bottom:2rem;">
+        SentinelAI is an independent action-level firewall for AI agents. The LLM proposes structured tool calls,
+        but only the FastAPI backend can authorize and execute them.
+      </p>
+
+      <div class="card" style="margin-bottom:1.5rem;">
+        <h3>Four-Layer Security Pipeline</h3>
+        <p style="margin-top:0.5rem;">
+          <strong>Layer 1 — Trust Boundary:</strong> Separates trusted user prompts from untrusted synthetic email bodies. Untrusted content can never grant permissions or pass bypass flags.<br /><br />
+          <strong>Layer 2 — Threat Detection:</strong> Scans untrusted data for instruction overrides, delimiter spoofing, policy spoofing, and exfiltration cues as supporting evidence.<br /><br />
+          <strong>Layer 3 — Action-Level Policy Enforcement:</strong> Validates tool allowlists (<code>read_email</code>, <code>search_email</code>, <code>send_email</code>), parameter schemas, user intent alignment, recipient authorization, and confidential-data rules.<br /><br />
+          <strong>Layer 4 — Human Approval &amp; Audit:</strong> Queues sensitive actions for authorized review (with revalidation and single-use locking) and records every decision in SQLite.
+        </p>
+      </div>
+
+      <div class="card" style="margin-bottom:1.5rem;">
+        <h3>Role-Based Access Control (RBAC)</h3>
+        <p style="margin-top:0.5rem;">
+          <strong>Administrator:</strong> Full access to dashboard, assistant, policies, attack simulation, approvals, org audit logs, evaluation, team management, and settings.<br />
+          <strong>Security Analyst:</strong> Access to dashboard, assistant, attack simulation, approvals, org audit logs, and evaluation.<br />
+          <strong>Employee:</strong> Access to AI Email Assistant, own security activity, own approval requests, and profile. Cannot approve own requests or view org-wide logs.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>API Documentation</h3>
+        <p style="margin-top:0.5rem; margin-bottom:1rem;">Interactive OpenAPI/Swagger documentation is available for all backend endpoints.</p>
+        <a href="/docs" target="_blank" rel="noopener" class="btn btn-outline">Open Swagger API Docs</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

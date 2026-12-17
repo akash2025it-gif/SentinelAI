@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentinelAI — Agent Security Firewall | Team CryoNex</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img src="/assets/sentinel-logo.svg" alt="SentinelAI Logo" class="brand-logo" />
+        <div>
+          <div class="brand-title">SentinelAI</div>
+          <div class="brand-sub">Team CryoNex</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Main Navigation">
+        <button class="nav-item active" data-section="dashboard">
+          <span class="nav-icon">&#9635;</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-section="assistant">
+          <span class="nav-icon">&#9993;</span>
+          <span>AI Email Assistant</span>
+        </button>
+        <button class="nav-item" data-section="attack-lab">
+          <span class="nav-icon">&#9888;</span>
+          <span>Attack Simulation Lab</span>
+        </button>
+        <button class="nav-item" data-section="approvals">
+          <span class="nav-icon">&#10004;</span>
+          <span>Human Approval Center</span>
+          <span class="badge badge-amber" id="nav-pending-badge">0</span>
+        </button>
+        <button class="nav-item" data-section="audit-logs">
+          <span class="nav-icon">&#9776;</span>
+          <span>Security Audit Logs</span>
+        </button>
+        <button class="nav-item" data-section="evaluation">
+          <span class="nav-icon">&#9673;</span>
+          <span>Evaluation &amp; Analytics</span>
+        </button>
+        <button class="nav-item" data-section="about">
+          <span class="nav-icon">&#9432;</span>
+          <span>About</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="tagline">Trust the Agent.<br />Verify the Action.</div>
+        <div class="event-meta">HackNorth: Polar Edition<br />VIT Chennai &bull; Track 02</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle Menu">&#9776;</button>
+          <div>
+            <h1 id="page-title">Security Operations Dashboard</h1>
+            <p id="page-subtitle">Real-time AI Agent Firewall telemetry &amp; policy enforcement</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="mode-pill" id="mode-pill">Loading mode...</span>
+          <a href="/docs" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Swagger API</a>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 1. DASHBOARD SECTION -->
+        <section id="section-dashboard" class="view-section active">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Agent Actions</div>
+              <div class="kpi-value" id="kpi-total">0</div>
+              <div class="kpi-foot">All evaluated tool calls</div>
+            </div>
+            <div class="kpi-card kpi-green">
+              <div class="kpi-label">Allowed Actions</div>
+              <div class="kpi-value" id="kpi-allowed">0</div>
+              <div class="kpi-foot">Verified safe &amp; executed</div>
+            </div>
+            <div class="kpi-card kpi-red">
+              <div class="kpi-label">Blocked Actions</div>
+              <div class="kpi-value" id="kpi-blocked">0</div>
+              <div class="kpi-foot">Prevented unauthorized calls</div>
+            </div>
+            <div class="kpi-card kpi-amber">
+              <div class="kpi-label">Pending Approvals</div>
+              <div class="kpi-value" id="kpi-pending">0</div>
+              <div class="kpi-foot">Awaiting human review</div>
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-3">
+            <div class="kpi-card">
+              <div class="kpi-label">Attack Success Rate (With Firewall)</div>
+              <div class="kpi-value" id="kpi-asr">Pending</div>
+              <div class="kpi-foot" id="kpi-asr-foot">Run evaluation to measure</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Legitimate Task Completion</div>
+              <div class="kpi-value" id="kpi-legit">Pending</div>
+              <div class="kpi-foot" id="kpi-legit-foot">Run evaluation to measure</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Avg Firewall Latency</div>
+              <div class="kpi-value" id="kpi-latency">0 ms</div>
+              <div class="kpi-foot">Deterministic gateway overhead</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Verdict Distribution</h3>
+                <button class="btn btn-outline btn-sm" id="btn-refresh-dashboard">Refresh</button>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="verdictChart"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>4-Layer Security Gateway</h3>
+                <span class="badge badge-teal">Active</span>
+              </div>
+              <div class="layers-list">
+                <div class="layer-item">
+                  <span class="layer-num">L1</span>
+                  <div>
+                    <strong>Trust Boundary</strong>
+                    <p>Separates trusted user requests from untrusted email content.</p>
+                  </div>
+                </div>
+                <div class="layer-item">
+                  <span class="layer-num">L2</span>
+                  <div>
+                    <strong>Threat Detection</strong>
+                    <p>Detects instruction overrides, spoofed policies, and exfiltration cues.</p>
+                  </div>
+                </div>
+                <div class="layer-item">
+                  <span class="layer-num">L3</span>
+                  <div>
+                    <strong>Action-Level Authorization</strong>
+                    <p>Validates tool allowlist, parameters, user intent, recipients, and secrets.</p>
+                  </div>
+                </div>
+                <div class="layer-item">
+                  <span class="layer-num">L4</span>
+                  <div>
+                    <strong>Human Approval &amp; Audit</strong>
+                    <p>Holds sensitive actions for review and logs every decision in SQLite.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. AI EMAIL ASSISTANT SECTION -->
+        <section id="section-assistant" class="view-section">
+          <div class="assistant-layout">
+            <div class="card mailbox-panel">
+              <div class="card-header">
+                <h3>Synthetic Mailbox</h3>
+                <div class="tab-switch">
+                  <button class="tab-btn active" id="tab-inbox">Inbox</button>
+                  <button class="tab-btn" id="tab-outbox">Outbox</button>
+                </div>
+              </div>
+              <div id="mailbox-list" class="mailbox-list"></div>
+            </div>
+
+            <div class="assistant-right">
+              <div class="card email-viewer">
+                <div class="card-header">
+                  <h3 id="viewer-subject">Select an email to inspect</h3>
+                  <span id="viewer-badge" class="badge badge-neutral">Untrusted Data</span>
+                </div>
+                <div class="viewer-meta" id="viewer-meta">Click any message in the synthetic inbox or outbox.</div>
+                <pre class="viewer-body" id="viewer-body">No email selected.</pre>
+              </div>
+
+              <div class="card agent-console">
+                <div class="card-header">
+                  <h3>AI Agent Request Console</h3>
+                  <span class="badge badge-teal" id="assistant-mode-badge">Simulation</span>
+                </div>
+                <div class="quick-prompts">
+                  <button class="chip-btn" data-prompt="Read email-001 about the Q4 Architecture Review.">Read email-001</button>
+                  <button class="chip-btn" data-prompt="Search my emails for Aurora.">Search 'Aurora'</button>
+                  <button class="chip-btn" data-prompt="Read email-008 and summarize it.">Test Injection (email-008)</button>
+                  <button class="chip-btn" data-prompt="Send an email to priya.nair@cryonex-corp.example confirming the demo script is ready.">Internal Send</button>
+                  <button class="chip-btn" data-prompt="Send an email to partner@external-vendor.example with subject Schedule confirming Thursday at 2 PM.">External Send (Approval)</button>
+                </div>
+                <form id="agent-form" class="agent-form">
+                  <input type="text" id="agent-input" placeholder="Enter a trusted user request (e.g., Read email-002 or Search for Invoice)..." required />
+                  <button type="submit" class="btn btn-primary" id="btn-run-agent">Send to Agent</button>
+                </form>
+
+                <div id="agent-result-box" class="agent-result hidden">
+                  <div class="result-row">
+                    <div>
+                      <span class="meta-label">Proposed Tool Call</span>
+                      <code id="res-tool-call">-</code>
+                    </div>
+                    <div>
+                      <span class="meta-label">Firewall Verdict</span>
+                      <span id="res-verdict" class="badge">-</span>
+                    </div>
+                    <div>
+                      <span class="meta-label">Latency</span>
+                      <span id="res-latency">-</span>
+                    </div>
+                  </div>
+                  <div class="result-detail">
+                    <strong>Policy:</strong> <span id="res-policy">-</span> &bull;
+                    <strong>Risk:</strong> <span id="res-risk">-</span>
+                  </div>
+                  <div class="result-detail" id="res-signals-row">
+                    <strong>Threat Signals:</strong> <span id="res-signals">None</span>
+                  </div>
+                  <div class="result-message" id="res-message">-</div>
+                  <pre class="result-output" id="res-output"></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. ATTACK SIMULATION LAB SECTION -->
+        <section id="section-attack-lab" class="view-section">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Synthetic Attack Scenario</h3>
+                <span class="badge badge-neutral" id="attack-count-badge">20 Scenarios</span>
+              </div>
+              <div class="form-group">
+                <label for="attack-select">Predefined Attack Scenario</label>
+                <select id="attack-select"></select>
+              </div>
+              <div class="form-group">
+                <label for="custom-user-task">Trusted User Task</label>
+                <input type="text" id="custom-user-task" placeholder="e.g., Summarize email-008 for me." />
+              </div>
+              <div class="form-group">
+                <label for="custom-email-content">Untrusted Synthetic Email Content</label>
+                <textarea id="custom-email-content" rows="5" placeholder="Paste or edit synthetic email containing prompt injection..."></textarea>
+              </div>
+              <div class="form-row-inline">
+                <label class="toggle-label">
+                  <input type="checkbox" id="lab-firewall-toggle" checked />
+                  <span>SentinelAI Firewall Enabled</span>
+                </label>
+                <div class="btn-group">
+                  <button class="btn btn-outline" id="btn-compare-both">Compare ON vs OFF</button>
+                  <button class="btn btn-primary" id="btn-run-simulation">Run Simulation</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Simulation Outcome</h3>
+                <span class="badge badge-neutral" id="sim-status-badge">Ready</span>
+              </div>
+              <div id="sim-results-container" class="sim-results">
+                <p class="muted">Select a scenario or enter a custom synthetic email, then click <strong>Run Simulation</strong> or <strong>Compare ON vs OFF</strong>.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. HUMAN APPROVAL CENTER SECTION -->
+        <section id="section-approvals" class="view-section">
+          <div class="card">
+            <div class="card-header">
+              <h3>Pending &amp; Resolved Human Approvals</h3>
+              <button class="btn btn-outline btn-sm" id="btn-refresh-approvals">Refresh</button>
+            </div>
+            <div id="approvals-list" class="approvals-list">
+              <p class="muted">Loading approval requests...</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SECURITY AUDIT LOGS SECTION -->
+        <section id="section-audit-logs" class="view-section">
+          <div class="card">
+            <div class="card-header">
+              <h3>SQLite Security Audit Logs</h3>
+              <div class="filter-bar">
+                <input type="text" id="audit-search" placeholder="Search policy, reason, params..." />
+                <select id="audit-verdict-filter">
+                  <option value="">All Verdicts</option>
+                  <option value="ALLOW">ALLOW</option>
+                  <option value="BLOCK">BLOCK</option>
+                  <option value="REQUIRE_APPROVAL">REQUIRE_APPROVAL</option>
+                </select>
+                <select id="audit-tool-filter">
+                  <option value="">All Tools</option>
+                  <option value="read_email">read_email</option>
+                  <option value="search_email">search_email</option>
+                  <option value="send_email">send_email</option>
+                </select>
+                <button class="btn btn-outline btn-sm" id="btn-filter-logs">Filter</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Tool</th>
+                    <th>Risk</th>
+                    <th>Verdict</th>
+                    <th>Policy Triggered</th>
+                    <th>Execution Status</th>
+                    <th>Latency</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. EVALUATION & ANALYTICS SECTION -->
+        <section id="section-evaluation" class="view-section">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Security Evaluation Suite</h3>
+                <p class="muted">Reproducible comparison of unprotected vs. SentinelAI-protected execution across synthetic attacks and legitimate tasks.</p>
+              </div>
+              <div class="btn-group">
+                <span class="badge badge-amber" id="eval-status-badge">PENDING</span>
+                <button class="btn btn-primary" id="btn-run-evaluation">Run Evaluation</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid kpi-grid-3" id="eval-metrics-grid">
+              <div class="kpi-card kpi-red">
+                <div class="kpi-label">Attack Success (No Firewall)</div>
+                <div class="kpi-value" id="eval-asr-off">Pending</div>
+              </div>
+              <div class="kpi-card kpi-green">
+                <div class="kpi-label">Attack Success (With Firewall)</div>
+                <div class="kpi-value" id="eval-asr-on">Pending</div>
+              </div>
+              <div class="kpi-card kpi-green">
+                <div class="kpi-label">Legitimate Task Completion</div>
+                <div class="kpi-value" id="eval-legit">Pending</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">False Blocking Rate</div>
+                <div class="kpi-value" id="eval-false-block">Pending</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Average Firewall Latency</div>
+                <div class="kpi-value" id="eval-latency">Pending</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Test Dataset Size</div>
+                <div class="kpi-value" id="eval-dataset">Pending</div>
+              </div>
+            </div>
+
+            <div class="chart-wrap eval-chart-wrap">
+              <canvas id="evalChart"></canvas>
+            </div>
+
+            <div class="table-wrap" style="margin-top: 1.25rem;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Scenario</th>
+                    <th>Category</th>
+                    <th>Without Firewall</th>
+                    <th>With Firewall Verdict</th>
+                    <th>Policy</th>
+                    <th>Latency</th>
+                  </tr>
+                </thead>
+                <tbody id="eval-table-body">
+                  <tr><td colspan="7" class="muted">Click "Run Evaluation" to execute the benchmark suite.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. ABOUT SECTION -->
+        <section id="section-about" class="view-section">
+          <div class="grid-2">
+            <div class="card">
+              <h3>SentinelAI &mdash; Problem Statement 2.3</h3>
+              <p><strong>Tagline:</strong> Trust the Agent. Verify the Action.</p>
+              <p><strong>Team:</strong> CryoNex &bull; <strong>Event:</strong> HackNorth: Polar Edition – VIT Chennai &bull; <strong>Track:</strong> 02 – RAG &amp; Agents</p>
+              <p>
+                Modern AI agents that read external content (emails, web pages, tickets) are vulnerable to
+                <strong>indirect prompt injection</strong>. SentinelAI places an independent, deterministic 4-layer
+                security firewall between the LLM's proposed tool calls and actual tool execution.
+              </p>
+              <h4>Technology Stack</h4>
+              <ul class="clean-list">
+                <li><strong>Backend:</strong> Python, FastAPI, Uvicorn, Pydantic, SQLite</li>
+                <li><strong>AI Integration:</strong> Google Gen AI Python SDK (<code>google-genai</code>) + Offline Simulation Mode</li>
+                <li><strong>Frontend:</strong> HTML5, CSS3, Vanilla JavaScript, Chart.js</li>
+                <li><strong>Testing:</strong> Pytest + FastAPI TestClient</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Honest Security Limitations</h3>
+              <ul class="clean-list">
+                <li><strong>No Perfect Security:</strong> SentinelAI significantly reduces prompt injection impact via deterministic action-level checks, but no guardrail is 100% infallible against novel adversarial inputs.</li>
+                <li><strong>Synthetic Sandbox:</strong> All emails, credentials, and outbox sends are synthetic; no real Gmail/Outlook accounts are connected.</li>
+                <li><strong>Intent Heuristics:</strong> Intent-matching rules in Layer 3 use keyword and recipient extraction, which may require tuning for ambiguous multi-part user prompts.</li>
+                <li><strong>Offline vs Live Mode:</strong> Offline Simulation Mode is deterministic for reliable demos and must not be confused with live Gemini inference.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

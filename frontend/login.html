@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In — SentinelAI</title>
+  <link rel="stylesheet" href="/public.css" />
+  <script src="/auth.js" defer></script>
+</head>
+<body>
+  <div class="auth-shell">
+    <aside class="auth-left">
+      <div>
+        <a href="/" class="brand-link" style="color:#FFFFFF; margin-bottom:2.5rem;">
+          <img src="/assets/sentinel-logo.svg" alt="SentinelAI Logo" />
+          <span>SentinelAI</span>
+        </a>
+        <h2>Trust the Agent.<br />Verify the Action.</h2>
+        <p>Enterprise AI Agent Security Platform built for HackNorth: Polar Edition (Track 02 &bull; PS 2.3).</p>
+        <svg viewBox="0 0 360 130" fill="none" style="width:100%; max-width:340px; margin-top:1.5rem;" aria-hidden="true">
+          <rect x="4" y="24" width="90" height="44" rx="8" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.35)"/>
+          <text x="49" y="50" text-anchor="middle" fill="#FFFFFF" font-size="11" font-family="Inter, sans-serif" font-weight="600">AI Agent</text>
+          <path d="M94 46H130" stroke="#A5B4FC" stroke-width="2" stroke-dasharray="4 3"/>
+          <rect x="130" y="14" width="104" height="64" rx="10" fill="rgba(15,23,42,0.45)" stroke="#A5B4FC" stroke-width="1.5"/>
+          <text x="182" y="42" text-anchor="middle" fill="#FFFFFF" font-size="11" font-family="Inter, sans-serif" font-weight="700">SentinelAI</text>
+          <text x="182" y="58" text-anchor="middle" fill="#C7D2FE" font-size="9.5" font-family="JetBrains Mono, monospace">4-Layer Guard</text>
+          <path d="M234 46H268" stroke="#4ADE80" stroke-width="2"/>
+          <rect x="268" y="24" width="88" height="44" rx="8" fill="rgba(34,197,94,0.18)" stroke="#4ADE80"/>
+          <text x="312" y="50" text-anchor="middle" fill="#FFFFFF" font-size="11" font-family="Inter, sans-serif" font-weight="600">Verified Tool</text>
+        </svg>
+        <ul class="auth-benefits">
+          <li>&#10003; Deterministic 4-layer security firewall independent of the LLM</li>
+          <li>&#10003; Organization-isolated workspaces with server-enforced RBAC</li>
+          <li>&#10003; Side-by-side Attack Simulation Lab &amp; SQLite audit logs</li>
+        </ul>
+      </div>
+      <div style="font-size:0.82rem; color:#C7D2FE;">
+        Synthetic demonstration environment &bull; Team CryoNex
+      </div>
+    </aside>
+
+    <main class="auth-right">
+      <div class="auth-card">
+        <h1>Welcome back</h1>
+        <p class="sub">Sign in to your SentinelAI organization workspace.</p>
+
+        <div id="auth-error" class="alert-box alert-error" role="alert"></div>
+
+        <form id="login-form">
+          <div class="form-group">
+            <label for="login-email">Work email</label>
+            <input type="email" id="login-email" class="form-control" placeholder="alex.chen@cryonex-corp.example" required />
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <div class="input-wrap">
+              <input type="password" id="login-password" class="form-control" placeholder="Enter your password" required />
+              <button type="button" class="toggle-pw" data-toggle-pw="login-password">Show</button>
+            </div>
+          </div>
+          <button type="submit" id="btn-signin" class="btn btn-primary" style="width:100%; margin-top:0.5rem;">Sign In</button>
+        </form>
+
+        <div class="divider">or</div>
+
+        <button type="button" class="btn btn-outline" style="width:100%;" data-launch-demo>
+          Launch Interactive Demo (No Account Required)
+        </button>
+
+        <p style="text-align:center; margin-top:1.5rem; font-size:0.88rem; color:var(--pub-text);">
+          New to SentinelAI? <a href="/register" style="color:var(--pub-brand); font-weight:600;">Create Workspace</a>
+        </p>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

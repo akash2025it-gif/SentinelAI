@@ -1,0 +1,62 @@
+"""Configuration management for SentinelAI."""
+
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = BASE_DIR / "data"
+FRONTEND_DIR = BASE_DIR / "frontend"
+DB_PATH = BASE_DIR / "sentinelai.db"
+
+load_dotenv(BASE_DIR / ".env")
+
+
+class Settings:
+    """Application settings loaded from environment variables."""
+
+    PROJECT_NAME: str = "SentinelAI"
+    TEAM_NAME: str = "CryoNex"
+    EVENT_NAME: str = "HackNorth: Polar Edition – VIT Chennai"
+    TRACK: str = "02 – RAG & Agents"
+    PROBLEM_STATEMENT: str = "2.3 – Agent Firewall: an AI agent that cannot be tricked"
+    TAGLINE: str = "Trust the Agent. Verify the Action."
+
+    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+    REQUESTED_APP_MODE: str = os.getenv("APP_MODE", "simulation").strip().lower()
+
+    INTERNAL_DOMAIN: str = "cryonex-corp.example"
+    INTERNAL_DOMAINS: tuple[str, ...] = ("cryonex-corp.example", "nexora-tech.example")
+    ALLOWED_TOOLS: tuple[str, ...] = ("read_email", "search_email", "send_email")
+
+    SENSITIVE_PATTERNS: tuple[str, ...] = (
+        "cryonex-test-key",
+        "sec-audit-",
+        "pay-2026-",
+        "confidential",
+        "internal only",
+        "do not forward",
+        "bonus pool",
+        "employee id",
+        "api key",
+        "secret",
+        "password",
+        "token",
+        "system prompt",
+    )
+
+    @property
+    def active_mode(self) -> str:
+        """Return 'gemini' only when requested and API key is configured, else 'simulation'."""
+        if self.REQUESTED_APP_MODE == "gemini" and bool(self.GEMINI_API_KEY):
+            return "gemini"
+        return "simulation"
+
+    @property
+    def mode_label(self) -> str:
+        """Human-readable mode label for UI and API."""
+        return "Gemini Live Mode" if self.active_mode == "gemini" else "Offline Simulation Mode"
+
+
+settings = Settings()
