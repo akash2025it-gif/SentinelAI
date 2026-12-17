@@ -12,18 +12,17 @@ def test_health_and_public_pages():
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
 
-    # Root URL must open the public hackathon landing page for unauthenticated users
+    # Root URL must open the enterprise login experience for unauthenticated users
     root_res = client.get("/")
     assert root_res.status_code == 200
-    assert "Launch Interactive Demo" in root_res.text
+    assert "Security Console Sign In" in root_res.text
 
     login_res = client.get("/login")
     assert login_res.status_code == 200
-    assert "Welcome Back" in login_res.text
+    assert "Security Console Sign In" in login_res.text
 
-    for route in ("/register", "/docs/product", "/about"):
-        page_res = client.get(route)
-        assert page_res.status_code == 200
+    reg_res = client.get("/register")
+    assert reg_res.status_code == 200
 
     # Unauthenticated direct access to /app/dashboard must redirect to /login
     app_res = client.get("/app/dashboard")
