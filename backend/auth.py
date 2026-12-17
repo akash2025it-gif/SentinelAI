@@ -1,7 +1,10 @@
 """Authentication, password hashing, session management, and RBAC for SentinelAI."""
 
+import base64
 import hashlib
 import hmac
+import json
+import os
 import re
 import secrets
 import uuid
@@ -10,10 +13,35 @@ from typing import Any, Optional
 
 from fastapi import Depends, HTTPException, Request, status
 
-from backend.database import get_connection
+from backend.database import get_connection, init_db
 
 SESSION_TTL_HOURS = 12
 COOKIE_NAME = "sentinel_session"
+_SESSION_SECRET = os.getenv("SESSION_SECRET", "sentinelai-cryonex-session-key-2026").encode("utf-8")
+
+
+def _sign_session_token(payload: dict[str, Any]) -> str:
+    raw = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    b64 = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+    sig = hmac.new(_SESSION_SECRET, b64.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{b64}.{sig}"
+
+
+def _verify_session_token(token: str) -> Optional[dict[str, Any]]:
+    if not token or "." not in token:
+        return None
+    try:
+        b64, sig = token.split(".", 1)
+        expected = hmac.new(_SESSION_SECRET, b64.encode("ascii"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected):
+            return None
+        padding = "=" * (-len(b64) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(b64 + padding).decode("utf-8"))
+        if int(payload.get("exp", 0)) < int(_now().timestamp()):
+            return None
+        return payload
+    except Exception:
+        return None
 
 ROLE_PERMISSIONS: dict[str, set[str]] = {
     "Administrator": {
@@ -170,10 +198,28 @@ def create_demo_session() -> dict[str, Any]:
 
 
 def create_session(user_id: str, org_id: str, role: str, is_demo: bool = False) -> dict[str, Any]:
-    session_id = secrets.token_urlsafe(32)
     csrf_token = secrets.token_urlsafe(24)
     now = _now()
     expires = now + timedelta(hours=SESSION_TTL_HOURS)
+
+    with get_connection() as conn:
+        user_row = conn.execute("SELECT full_name, email FROM users WHERE user_id = ?", (user_id,)).fetchone()
+        org_row = conn.execute("SELECT name FROM organizations WHERE org_id = ?", (org_id,)).fetchone()
+
+    session_id = _sign_session_token(
+        {
+            "jti": secrets.token_urlsafe(10),
+            "uid": user_id,
+            "fn": user_row["full_name"] if user_row else "SentinelAI User",
+            "em": user_row["email"] if user_row else "user@example.com",
+            "oid": org_id,
+            "on": org_row["name"] if org_row else "SentinelAI Workspace",
+            "role": role,
+            "demo": bool(is_demo),
+            "csrf": csrf_token,
+            "exp": int(expires.timestamp()),
+        }
+    )
 
     with get_connection() as conn:
         conn.execute(
@@ -186,9 +232,42 @@ def create_session(user_id: str, org_id: str, role: str, is_demo: bool = False) 
     return get_session_context(session_id)
 
 
+def _hydrate_serverless_session(token: str, payload: dict[str, Any]) -> None:
+    """Re-hydrate SQLite state on a fresh serverless instance from a verified signed cookie."""
+    init_db()
+    now_iso = _now().isoformat()
+    exp_iso = datetime.fromtimestamp(int(payload["exp"]), tz=timezone.utc).isoformat()
+    uid = payload["uid"]
+    oid = payload["oid"]
+    role = payload["role"]
+    is_demo = bool(payload.get("demo"))
+
+    with get_connection() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO organizations (org_id, name, slug, is_demo, created_at) VALUES (?, ?, ?, ?, ?)",
+            (oid, payload.get("on", "SentinelAI Workspace"), _slugify(payload.get("on", oid)), 1 if is_demo else 0, now_iso),
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO users (user_id, full_name, email, password_hash, is_active, created_at) VALUES (?, ?, ?, ?, 1, ?)",
+            (uid, payload.get("fn", "SentinelAI User"), payload.get("em", f"{uid}@example.com"), "STATELESS_SESSION", now_iso),
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO memberships (membership_id, user_id, org_id, role, status, created_at) VALUES (?, ?, ?, ?, 'ACTIVE', ?)",
+            (f"mem-{uid}", uid, oid, role, now_iso),
+        )
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO sessions (session_id, user_id, org_id, role, is_demo, csrf_token, expires_at, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (token, uid, oid, role, 1 if is_demo else 0, payload["csrf"], exp_iso, now_iso),
+        )
+
+
 def get_session_context(session_id: str) -> Optional[dict[str, Any]]:
     if not session_id:
         return None
+    init_db()
     with get_connection() as conn:
         row = conn.execute(
             """
@@ -201,7 +280,22 @@ def get_session_context(session_id: str) -> Optional[dict[str, Any]]:
             (session_id,),
         ).fetchone()
         if not row:
-            return None
+            payload = _verify_session_token(session_id)
+            if not payload:
+                return None
+            _hydrate_serverless_session(session_id, payload)
+            row = conn.execute(
+                """
+                SELECT s.*, u.full_name, u.email, o.name AS org_name, o.slug AS org_slug
+                FROM sessions s
+                JOIN users u ON s.user_id = u.user_id
+                JOIN organizations o ON s.org_id = o.org_id
+                WHERE s.session_id = ?
+                """,
+                (session_id,),
+            ).fetchone()
+            if not row:
+                return None
         expires_at = datetime.fromisoformat(row["expires_at"])
         if expires_at < _now():
             conn.execute("DELETE FROM sessions WHERE session_id = ?", (session_id,))
@@ -237,9 +331,27 @@ def switch_demo_role(session_id: str, new_role: str) -> dict[str, Any]:
         raise PermissionError("Role switching is strictly limited to isolated demo sessions.")
     if new_role not in ROLE_PERMISSIONS:
         raise ValueError(f"Unsupported role: {new_role}")
+    expires = datetime.fromisoformat(ctx["expires_at"])
+    new_session_id = _sign_session_token(
+        {
+            "jti": secrets.token_urlsafe(10),
+            "uid": ctx["user_id"],
+            "fn": ctx["full_name"],
+            "em": ctx["email"],
+            "oid": ctx["org_id"],
+            "on": ctx["org_name"],
+            "role": new_role,
+            "demo": True,
+            "csrf": ctx["csrf_token"],
+            "exp": int(expires.timestamp()),
+        }
+    )
     with get_connection() as conn:
-        conn.execute("UPDATE sessions SET role = ? WHERE session_id = ?", (new_role, session_id))
-    return get_session_context(session_id)
+        conn.execute(
+            "UPDATE sessions SET session_id = ?, role = ? WHERE session_id = ?",
+            (new_session_id, new_role, session_id),
+        )
+    return get_session_context(new_session_id)
 
 
 def list_org_members(org_id: str) -> list[dict[str, Any]]:

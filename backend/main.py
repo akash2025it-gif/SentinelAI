@@ -166,6 +166,8 @@ def logout_endpoint(request: Request, response: Response) -> dict[str, Any]:
 
 @app.get("/api/auth/me")
 def me_endpoint(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    if user.get("is_demo") and user.get("org_id") == DEMO_ORG_ID:
+        seed_nexora_demo(reset=False)
     return {"user": user}
 
 
@@ -196,6 +198,8 @@ def reset_demo_endpoint(user: dict[str, Any] = Depends(get_current_user)) -> dic
 @app.post("/api/demo/switch-role")
 def switch_demo_role_endpoint(
     payload: DemoRoleSwitchRequest,
+    request: Request,
+    response: Response,
     user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, Any]:
     if not user["is_demo"]:
@@ -204,6 +208,7 @@ def switch_demo_role_endpoint(
             detail="Role switching is only available inside the isolated Demo Workspace.",
         )
     updated = switch_demo_role(user["session_id"], payload.role)
+    _set_session_cookie(response, request, updated["session_id"])
     return {"user": updated}
 
 
