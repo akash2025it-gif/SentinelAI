@@ -43,6 +43,11 @@ function toast(msg, type = "info") {
   setTimeout(() => el.remove(), 3600);
 }
 
+function formatUtc(iso) {
+  if (!iso) return "-";
+  return `${String(iso).replace("T", " ").slice(0, 19)} UTC`;
+}
+
 function verdictPillClass(verdict) {
   if (verdict === "ALLOW" || verdict === "APPROVED") return "pill-allow";
   if (verdict === "BLOCK" || verdict === "REJECTED") return "pill-block";
@@ -310,8 +315,8 @@ function renderRecentActivity(logs) {
           <div style="font-size:0.82rem; font-weight:600; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
             ${esc(l.trusted_user_task || l.tool_name)}
           </div>
-          <div class="mono" style="font-size:0.7rem; color:var(--text-muted);">
-            ${esc(l.timestamp.replace("T", " ").slice(11, 19))} &bull; ${esc(l.tool_name)} &bull; ${esc(l.policy_triggered)}
+          <div class="mono" style="font-size:0.72rem; color:var(--text-muted); margin-top:0.12rem;">
+            ${esc(l.decision_id)} &bull; ${esc(formatUtc(l.timestamp))} &bull; ${esc(l.tool_name)}
           </div>
         </div>
         <span class="pill ${verdictPillClass(l.verdict)}">${esc(l.verdict)}</span>
@@ -693,7 +698,7 @@ async function renderActionInspector() {
       <div class="dark-panel">
         <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Trusted Instruction vs. Untrusted Context</div>
         <div style="font-size:0.83rem; margin-top:0.4rem;"><strong>User Task:</strong> ${esc(ev.trusted_user_task || "-")}</div>
-        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.45rem; white-space:pre-wrap;"><strong>Untrusted Content:</strong> ${esc(ev.untrusted_content || "No untrusted body attached.")}</div>
+        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.45rem; white-space:pre-wrap;"><strong>Untrusted Context:</strong> ${esc(ev.untrusted_content || (ev.params?.email_id ? `Referenced synthetic email: ${ev.params.email_id}` : ev.params?.to ? `Target recipient: ${ev.params.to}` : "Evaluated against sandbox trust boundary."))}</div>
       </div>
       <div class="dark-panel">
         <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Proposed Tool Parameters</div>
@@ -772,28 +777,32 @@ async function loadAuditLogs() {
   const s = document.getElementById("log-search").value.trim();
   const v = document.getElementById("log-filter-verdict").value;
   const t = document.getElementById("log-filter-tool").value;
+  const r = document.getElementById("log-filter-risk")?.value || "";
   if (s) params.set("search", s);
   if (v) params.set("verdict", v);
   if (t) params.set("tool_name", t);
+  if (r) params.set("risk_level", r);
 
   try {
     const data = await api(`/api/audit-logs?${params.toString()}`);
     ws.allLogs = data.logs || [];
     const tbody = document.getElementById("logs-tbody");
     if (!ws.allLogs.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted);">No matching audit events.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" style="color:var(--text-muted);">No matching audit events.</td></tr>`;
       return;
     }
     tbody.innerHTML = ws.allLogs
       .map(
         (l, idx) => `
         <tr>
-          <td class="mono" style="font-size:0.74rem;">${esc(l.timestamp.replace("T", " ").slice(0, 19))}</td>
-          <td>${esc((l.trusted_user_task || "").slice(0, 52))}</td>
+          <td class="mono" style="font-size:0.74rem; white-space:nowrap;">${esc(l.decision_id)}</td>
+          <td class="mono" style="font-size:0.74rem; white-space:nowrap;">${esc(formatUtc(l.timestamp))}</td>
+          <td style="max-width:220px;">${esc((l.trusted_user_task || "").slice(0, 64))}</td>
           <td><code class="mono">${esc(l.tool_name)}</code></td>
+          <td><span class="pill ${l.risk_level === "CRITICAL" || l.risk_level === "HIGH" ? "pill-block" : "pill-neutral"}">${esc(l.risk_level || "MEDIUM")}</span></td>
           <td><span class="pill ${verdictPillClass(l.verdict)}">${esc(l.verdict)}</span></td>
-          <td><code class="mono" style="font-size:0.73rem;">${esc(l.policy_triggered)}</code><div style="font-size:0.73rem; color:var(--text-muted);">${esc((l.reason || "").slice(0, 68))}</div></td>
-          <td class="mono" style="font-size:0.74rem;">${esc(l.execution_status)}</td>
+          <td style="max-width:260px;"><code class="mono" style="font-size:0.73rem;">${esc(l.policy_triggered)}</code><div style="font-size:0.74rem; color:var(--text-muted); margin-top:0.15rem;">${esc((l.reason || "").slice(0, 80))}</div></td>
+          <td class="mono" style="font-size:0.74rem; white-space:nowrap;">${esc(l.execution_status)}</td>
           <td><button class="btn btn-outline btn-sm" data-log-inspect="${idx}">Inspect</button></td>
         </tr>`
       )
