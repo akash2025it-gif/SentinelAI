@@ -3,43 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Create Workspace — SentinelAI</title>
+  <title>Create Workspace — SentinelAI Security Operations</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/sentinel-logo.svg" />
   <link rel="stylesheet" href="/public.css" />
   <script src="/auth.js" defer></script>
 </head>
 <body>
-  <div class="editorial-shell">
-    <header class="ed-topbar">
-      <a href="/" class="brand-link">
-        <img src="/assets/sentinel-logo.svg" alt="SentinelAI Logo" />
-        <span>SentinelAI</span>
-      </a>
-      <a href="/login" class="pill-cta">Sign In &#8599;</a>
-    </header>
-
-    <main class="ed-main">
-      <section class="ed-hero">
-        <span class="ed-eyebrow">Trust the Agent. Verify the Action.</span>
-        <h1 class="ed-headline">
-          Enterprise<br />
-          Agent<br />
-          Governance.
-        </h1>
-
-        <div class="ed-shield-panel">
-          <p class="ed-sub">
-            <strong>Zero-trust execution</strong> with scrypt password hashing, CSRF-protected sessions, and organization-isolated audit trails.
-          </p>
+  <div class="auth-split">
+    <section class="auth-left">
+      <a href="/" class="auth-brand">
+        <img src="/assets/sentinel-logo.svg" alt="SentinelAI Shield Logo" />
+        <div class="auth-brand-text">
+          <span class="auth-brand-name">SentinelAI</span>
+          <span class="auth-brand-tag">Trust the Agent. Verify the Action.</span>
         </div>
-      </section>
+      </a>
 
-      <section class="auth-card">
-        <h1>Create Workspace</h1>
-        <p class="sub">Use synthetic demonstration details only.</p>
+      <div class="auth-form-wrap">
+        <h1>Create Organization Workspace</h1>
+        <p class="auth-sub">Provision an isolated security tenant using synthetic demonstration details.</p>
 
         <div id="auth-error" class="alert-box alert-error" role="alert"></div>
 
-        <form id="register-form">
+        <form id="register-form" novalidate>
           <div class="form-group">
             <label for="reg-name">Full name</label>
             <input type="text" id="reg-name" class="form-control" placeholder="Alex Morgan" required />
@@ -59,7 +45,7 @@
               <button type="button" class="toggle-pw" data-toggle-pw="reg-password">Show</button>
             </div>
             <div class="strength-bar"><div id="pw-strength-fill" class="strength-fill"></div></div>
-            <small id="pw-strength-label" style="color:var(--pub-text); font-size:0.74rem;">Enter at least 8 characters</small>
+            <small id="pw-strength-label" style="color:var(--text-muted); font-size:0.74rem;">Enter at least 8 characters</small>
           </div>
           <div class="form-group">
             <label for="reg-confirm">Confirm password</label>
@@ -68,18 +54,29 @@
               <button type="button" class="toggle-pw" data-toggle-pw="reg-confirm">Show</button>
             </div>
           </div>
-          <button type="submit" id="btn-register" class="btn btn-primary" style="width:100%; margin-top:0.35rem;">Create Workspace</button>
+          <button type="submit" id="btn-register" class="btn btn-primary" style="width:100%; margin-top:0.25rem;">Create Workspace</button>
         </form>
-      </section>
-    </main>
-
-    <footer class="ed-footer">
-      <span>Team CryoNex &bull; HackNorth: Polar Edition, VIT Chennai</span>
-      <div class="ed-pills">
-        <a href="/login" class="ed-pill-link">Sign In</a>
-        <a href="/docs/product" class="ed-pill-link">Docs</a>
       </div>
-    </footer>
+
+      <div class="auth-footer-links">
+        <span>Already have an account? <a href="/login">Sign In</a></span>
+        <a href="/docs" target="_blank" rel="noopener">API Docs</a>
+      </div>
+    </section>
+
+    <aside class="auth-right" aria-label="SentinelAI Security Gateway">
+      <div class="auth-hero-card">
+        <div class="hero-status-tag">
+          <span class="hero-dot"></span>
+          <span>Organization-Isolated Security Tenant</span>
+        </div>
+        <h2>Zero-Trust Tool Execution &amp; Scrypt Auth</h2>
+        <p>
+          Every workspace operates in its own isolated organization boundary with scrypt password hashing,
+          CSRF-validated sessions, and server-enforced RBAC.
+        </p>
+      </div>
+    </aside>
   </div>
 </body>
 </html>

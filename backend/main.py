@@ -690,7 +690,7 @@ if FRONTEND_DIR.exists():
         sid = request.cookies.get(COOKIE_NAME)
         if sid and get_session_context(sid):
             return RedirectResponse(url="/app/dashboard", status_code=302)
-        return FileResponse(FRONTEND_DIR / "landing.html")
+        return FileResponse(FRONTEND_DIR / "login.html")
 
     @app.get("/login")
     def serve_login(request: Request):
@@ -705,14 +705,6 @@ if FRONTEND_DIR.exists():
         if sid and get_session_context(sid):
             return RedirectResponse(url="/app/dashboard", status_code=302)
         return FileResponse(FRONTEND_DIR / "register.html")
-
-    @app.get("/docs/product")
-    def serve_product_docs():
-        return FileResponse(FRONTEND_DIR / "product-docs.html")
-
-    @app.get("/about")
-    def serve_about():
-        return FileResponse(FRONTEND_DIR / "about.html")
 
     @app.get("/app")
     @app.get("/app/{page:path}")
