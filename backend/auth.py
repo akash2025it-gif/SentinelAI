@@ -124,7 +124,13 @@ def authenticate_user(email: str, password: str) -> dict[str, Any]:
             raise PermissionError("Invalid email or password.")
 
         membership = conn.execute(
-            "SELECT * FROM memberships WHERE user_id = ? AND status = 'ACTIVE' ORDER BY created_at ASC LIMIT 1",
+            """
+            SELECT m.*, o.is_demo
+            FROM memberships m
+            JOIN organizations o ON m.org_id = o.org_id
+            WHERE m.user_id = ? AND m.status = 'ACTIVE'
+            ORDER BY m.created_at ASC LIMIT 1
+            """,
             (user["user_id"],),
         ).fetchone()
         if not membership:
@@ -134,7 +140,7 @@ def authenticate_user(email: str, password: str) -> dict[str, Any]:
         user_id=user["user_id"],
         org_id=membership["org_id"],
         role=membership["role"],
-        is_demo=False,
+        is_demo=bool(membership["is_demo"]),
     )
 
 

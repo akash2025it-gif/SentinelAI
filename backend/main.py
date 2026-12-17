@@ -5,7 +5,7 @@ from typing import Any, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.agent import run_agent_request
@@ -15,6 +15,7 @@ from backend.auth import (
     create_session,
     delete_session,
     get_current_user,
+    get_session_context,
     invite_org_member,
     list_org_members,
     register_user_and_org,
@@ -148,6 +149,8 @@ def login_endpoint(payload: LoginRequest, request: Request, response: Response) 
         ctx = authenticate_user(email=payload.email, password=payload.password)
     except PermissionError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
+    if ctx["org_id"] == DEMO_ORG_ID:
+        seed_nexora_demo(reset=False)
     _set_session_cookie(response, request, ctx["session_id"])
     return {"user": ctx}
 
@@ -466,6 +469,12 @@ def get_dashboard_stats(user: dict[str, Any] = Depends(get_current_user)) -> dic
         "other": sum(1 for l in logs if l["tool_name"] not in settings.ALLOWED_TOOLS),
     }
 
+    threat_categories: dict[str, int] = {}
+    for l in logs:
+        if l["verdict"] in ("BLOCK", "REQUIRE_APPROVAL"):
+            pol = l["policy_triggered"]
+            threat_categories[pol] = threat_categories.get(pol, 0) + 1
+
     return {
         "mode": settings.active_mode,
         "mode_label": settings.mode_label,
@@ -475,6 +484,7 @@ def get_dashboard_stats(user: dict[str, Any] = Depends(get_current_user)) -> dic
         "pending_approvals": pending_approvals,
         "average_firewall_latency_ms": avg_latency_ms,
         "tool_counts": tool_counts,
+        "threat_categories": threat_categories,
         "recent_events": logs[:6],
         "pending_preview": approvals[:4],
         "latest_evaluation": latest_eval["metrics"] if latest_eval else None,
@@ -671,15 +681,24 @@ if FRONTEND_DIR.exists():
         return FileResponse(FRONTEND_DIR / "workspace.js")
 
     @app.get("/")
-    def serve_landing():
-        return FileResponse(FRONTEND_DIR / "landing.html")
+    def serve_root(request: Request):
+        sid = request.cookies.get(COOKIE_NAME)
+        if sid and get_session_context(sid):
+            return RedirectResponse(url="/app/dashboard", status_code=302)
+        return FileResponse(FRONTEND_DIR / "login.html")
 
     @app.get("/login")
-    def serve_login():
+    def serve_login(request: Request):
+        sid = request.cookies.get(COOKIE_NAME)
+        if sid and get_session_context(sid):
+            return RedirectResponse(url="/app/dashboard", status_code=302)
         return FileResponse(FRONTEND_DIR / "login.html")
 
     @app.get("/register")
-    def serve_register():
+    def serve_register(request: Request):
+        sid = request.cookies.get(COOKIE_NAME)
+        if sid and get_session_context(sid):
+            return RedirectResponse(url="/app/dashboard", status_code=302)
         return FileResponse(FRONTEND_DIR / "register.html")
 
     @app.get("/docs/product")
@@ -692,5 +711,8 @@ if FRONTEND_DIR.exists():
 
     @app.get("/app")
     @app.get("/app/{page:path}")
-    def serve_workspace(page: str = "dashboard"):
+    def serve_workspace(request: Request, page: str = "dashboard"):
+        sid = request.cookies.get(COOKIE_NAME)
+        if not sid or not get_session_context(sid):
+            return RedirectResponse(url="/login", status_code=302)
         return FileResponse(FRONTEND_DIR / "workspace.html")

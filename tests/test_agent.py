@@ -7,14 +7,24 @@ from backend.main import app
 
 
 def test_health_and_public_pages():
-    client = TestClient(app)
+    client = TestClient(app, follow_redirects=False)
     res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
 
-    for route in ("/", "/login", "/register", "/docs/product", "/about", "/app/dashboard"):
+    # Root URL must open the login page for unauthenticated users
+    root_res = client.get("/")
+    assert root_res.status_code == 200
+    assert "Welcome Back" in root_res.text
+
+    for route in ("/login", "/register", "/docs/product", "/about"):
         page_res = client.get(route)
         assert page_res.status_code == 200
+
+    # Unauthenticated direct access to /app/dashboard must redirect to /login
+    app_res = client.get("/app/dashboard")
+    assert app_res.status_code == 302
+    assert app_res.headers["location"] == "/login"
 
 
 def test_password_hashing():

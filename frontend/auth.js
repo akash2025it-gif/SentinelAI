@@ -32,6 +32,20 @@ document.addEventListener("DOMContentLoaded", () => {
     mobileBtn.addEventListener("click", () => navLinks.classList.toggle("open"));
   }
 
+  // Demo login buttons (authenticate via /api/auth/login with synthetic demo credentials)
+  document.querySelectorAll("[data-demo-login]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const email = btn.dataset.demoLogin;
+      const emailInput = document.getElementById("login-email");
+      const pwInput = document.getElementById("login-password");
+      if (emailInput && pwInput) {
+        emailInput.value = email;
+        pwInput.value = "NexoraDemo#2026";
+        document.getElementById("login-form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+      }
+    });
+  });
+
   // Demo launch buttons
   document.querySelectorAll("[data-launch-demo]").forEach((btn) => {
     btn.addEventListener("click", () => launchInteractiveDemo(btn));

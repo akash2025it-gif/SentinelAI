@@ -252,22 +252,27 @@ function renderDashCharts(s) {
       type: "doughnut",
       data: {
         labels: ["Allowed", "Blocked", "Require Approval"],
-        datasets: [{ data: [s.allowed_actions, s.blocked_actions, appr], backgroundColor: ["#22C55E", "#EF4444", "#F59E0B"], borderColor: "#1E293B", borderWidth: 2 }],
+        datasets: [{ data: [s.allowed_actions, s.blocked_actions, appr], backgroundColor: ["#22C55E", "#EF4444", "#F59E0B"], borderColor: "#FFFFFF", borderWidth: 2 }],
       },
-      options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom", labels: { color: "#F8FAFC", boxWidth: 12 } } } },
+      options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom", labels: { color: "#0F172A", boxWidth: 12 } } } },
     });
   }
 
   const tCtx = document.getElementById("dashToolChart");
   if (tCtx && s.tool_counts) {
     if (ws.toolChart) ws.toolChart.destroy();
+    const cats = s.threat_categories && Object.keys(s.threat_categories).length
+      ? s.threat_categories
+      : s.tool_counts;
+    const labels = Object.keys(cats).map((k) => k.replace("POLICY_", "").slice(0, 18));
+    const values = Object.values(cats);
     ws.toolChart = new Chart(tCtx, {
       type: "bar",
       data: {
-        labels: ["read_email", "search_email", "send_email", "other"],
-        datasets: [{ label: "Calls", data: [s.tool_counts.read_email, s.tool_counts.search_email, s.tool_counts.send_email, s.tool_counts.other], backgroundColor: "#6366F1", borderRadius: 6 }],
+        labels,
+        datasets: [{ label: "Count", data: values, backgroundColor: "#4F46E5", borderRadius: 6 }],
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: "#94A3B8" }, grid: { color: "#334155" } }, x: { ticks: { color: "#F8FAFC" }, grid: { display: false } } } },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: "#64748B" }, grid: { color: "#E2E8F0" } }, x: { ticks: { color: "#0F172A", font: { size: 10 } }, grid: { display: false } } } },
     });
   }
 }
@@ -658,7 +663,7 @@ function renderEvalRun(run) {
         labels: ["Attack Success (Off)", "Attack Success (On)", "Prevention Rate", "Legit Completion", "False Block"],
         datasets: [{ data: [m.attack_success_without_firewall, m.attack_success_with_firewall, m.attack_prevention_rate, m.legitimate_task_completion_rate, m.false_blocking_rate], backgroundColor: ["#EF4444", "#22C55E", "#6366F1", "#3B82F6", "#F59E0B"], borderRadius: 6 }],
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100, ticks: { color: "#94A3B8" }, grid: { color: "#334155" } }, x: { ticks: { color: "#F8FAFC" }, grid: { display: false } } } },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100, ticks: { color: "#64748B" }, grid: { color: "#E2E8F0" } }, x: { ticks: { color: "#0F172A" }, grid: { display: false } } } },
     });
   }
 
@@ -793,9 +798,37 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  document.getElementById("btn-refresh-dash").addEventListener("click", loadDashboard);
-  document.getElementById("btn-dash-run-eval").addEventListener("click", runEvalSuite);
-  document.getElementById("btn-empty-eval").addEventListener("click", runEvalSuite);
+  document.getElementById("btn-refresh-dash")?.addEventListener("click", loadDashboard);
+  document.getElementById("btn-dash-run-eval")?.addEventListener("click", runEvalSuite);
+  document.getElementById("btn-empty-eval")?.addEventListener("click", runEvalSuite);
+
+  document.querySelectorAll(".jury-run-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const prompt = btn.dataset.juryPrompt;
+      navigateTo("assistant");
+      sendAgentPrompt(prompt);
+    });
+  });
+
+  document.getElementById("btn-jury-scenario-2")?.addEventListener("click", async () => {
+    navigateTo("simulation");
+    await loadAttacks();
+    runSideBySideSimulation();
+  });
+
+  document.getElementById("btn-new-chat")?.addEventListener("click", () => {
+    document.getElementById("ws-chat-history").innerHTML = `
+      <div class="chat-msg agent">
+        <strong>SentinelAI Assistant:</strong> New conversation started. Ask me to read, search, or send a simulated email.
+      </div>`;
+    document.getElementById("mon-verdict-pill").textContent = "Standby";
+    document.getElementById("mon-verdict-pill").className = "pill pill-neutral";
+    document.getElementById("mon-tool").textContent = "-";
+    document.getElementById("mon-policy").textContent = "-";
+    document.getElementById("mon-signals").textContent = "None";
+    document.getElementById("mon-reason").textContent = "Submit a prompt to inspect real-time firewall enforcement.";
+    document.getElementById("mon-exec").textContent = "-";
+  });
   document.getElementById("btn-tab-inbox").addEventListener("click", () => {
     ws.mailboxTab = "inbox";
     document.getElementById("btn-tab-inbox").className = "btn btn-primary btn-sm";
