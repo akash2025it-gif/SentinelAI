@@ -15,11 +15,11 @@ def test_health_and_public_pages():
     # Root URL must open the enterprise login experience for unauthenticated users
     root_res = client.get("/")
     assert root_res.status_code == 200
-    assert "Authenticate to Security Console" in root_res.text
+    assert "Welcome back" in root_res.text
 
     login_res = client.get("/login")
     assert login_res.status_code == 200
-    assert "Authenticate to Security Console" in login_res.text
+    assert "Welcome back" in login_res.text
 
     reg_res = client.get("/register")
     assert reg_res.status_code == 200

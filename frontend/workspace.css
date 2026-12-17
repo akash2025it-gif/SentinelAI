@@ -475,12 +475,66 @@ code, pre, .mono { font-family: 'IBM Plex Mono', monospace; }
 }
 .stream-row:hover, .stream-row.selected { border-color: var(--navy); background: var(--cloud); }
 
-/* Action Interception Engine (Flagship 6-Stage Clickable Pipeline) */
+/* Action Interception Engine (Flagship 7-Stage Clickable Pipeline) */
 .interception-pipeline {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 0.6rem;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.5rem;
   margin-bottom: 1rem;
+}
+
+/* Threat Relationship Explorer */
+.threat-explorer-grid {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 1rem;
+  align-items: start;
+}
+
+.threat-columns {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.65rem;
+  background: var(--cloud);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem;
+  overflow-x: auto;
+}
+
+.threat-col-head {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.64rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.threat-node {
+  width: 100%;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.45rem;
+  cursor: pointer;
+  font-size: 0.76rem;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.threat-node:hover { border-color: var(--navy); }
+.threat-node.active {
+  border-color: var(--navy);
+  box-shadow: inset 3px 0 0 var(--green);
+  background: #FFFFFF;
+}
+.threat-node.related {
+  border-color: var(--green);
+  background: var(--green-soft);
 }
 
 .stage-node {

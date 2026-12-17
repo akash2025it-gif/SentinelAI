@@ -22,6 +22,7 @@ const MODULE_TITLES = {
   assistant: "Agent Workspace",
   simulation: "Attack Lab",
   inspector: "Action Interception Engine",
+  threats: "Threat Explorer",
   approvals: "Approval Center",
   logs: "Audit Trail",
   analytics: "Evaluation Intelligence",
@@ -154,6 +155,7 @@ function navigateTo(page, pushState = true) {
     (page === "logs" && perms.has("own_logs")) ||
     (page === "approvals" && perms.has("own_approvals")) ||
     page === "inspector" ||
+    page === "threats" ||
     page === "profile";
 
   const target = canAccess ? page : "assistant";
@@ -177,6 +179,7 @@ function navigateTo(page, pushState = true) {
   if (target === "assistant") loadMailbox();
   if (target === "simulation") loadAttacks();
   if (target === "inspector") renderActionInspector();
+  if (target === "threats") loadThreatExplorer();
   if (target === "approvals") loadApprovals();
   if (target === "logs") loadAuditLogs();
   if (target === "analytics") loadAnalytics();
@@ -218,11 +221,20 @@ async function loadDashboard() {
 function renderActivityStream() {
   const q = (document.getElementById("stream-search")?.value || "").trim().toLowerCase();
   const vf = document.getElementById("stream-verdict")?.value || "";
-  const filtered = ws.allLogs.filter((l) => {
-    if (vf && l.verdict !== vf) return false;
-    if (q && !`${l.trusted_user_task} ${l.tool_name} ${l.policy_triggered} ${l.reason}`.toLowerCase().includes(q)) return false;
-    return true;
-  });
+  const sortMode = document.getElementById("stream-sort")?.value || "newest";
+  const riskOrder = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
+
+  const filtered = ws.allLogs
+    .filter((l) => {
+      if (vf && l.verdict !== vf) return false;
+      if (q && !`${l.trusted_user_task} ${l.tool_name} ${l.policy_triggered} ${l.reason}`.toLowerCase().includes(q)) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortMode === "oldest") return (a.timestamp || "").localeCompare(b.timestamp || "");
+      if (sortMode === "risk") return (riskOrder[b.risk_level] || 0) - (riskOrder[a.risk_level] || 0);
+      return (b.timestamp || "").localeCompare(a.timestamp || "");
+    });
 
   const box = document.getElementById("overview-stream-list");
   if (!box) return;
@@ -614,13 +626,27 @@ function buildStagesForEvent(ev) {
     },
     {
       idx: "06",
-      name: `Verdict: ${verdict}`,
-      status: ev.execution_status || verdict,
+      name: "Gateway Decision",
+      status: verdict,
       cls: verdict === "BLOCK" ? "fail" : verdict === "REQUIRE_APPROVAL" ? "warn" : "pass",
-      policy: ev.policy_triggered || "LAYER4_ENFORCEMENT",
-      evidence: `Execution Outcome: ${ev.execution_status || "-"}`,
-      analysis: ev.reason || "Final backend gateway decision recorded in SQLite audit trail.",
+      policy: ev.policy_triggered || "LAYER4_DECISION",
+      evidence: `Verdict: ${verdict}`,
+      analysis: ev.reason || "Backend gateway produced final deterministic verdict.",
       explanation: "SentinelAI blocks or gates the proposed action (not the email itself), preserving safe read-only inspection.",
+    },
+    {
+      idx: "07",
+      name: "Controlled Execution",
+      status: ev.execution_status || "RECORDED",
+      cls: verdict === "BLOCK" ? "fail" : verdict === "REQUIRE_APPROVAL" ? "warn" : "pass",
+      policy: "LAYER4_AUDIT_EXECUTION",
+      evidence: `Execution Status: ${ev.execution_status || "-"}`,
+      analysis: verdict === "ALLOW"
+        ? "Tool call passed all checks and executed safely in the synthetic sandbox."
+        : verdict === "REQUIRE_APPROVAL"
+          ? "Execution paused pending authorized human approval and backend revalidation."
+          : "Tool execution prevented; attempt persisted in SQLite audit trail.",
+      explanation: "Every decision and execution outcome is recorded in the organization-isolated SQLite audit log.",
     },
   ];
 }
@@ -713,6 +739,117 @@ async function renderActionInspector() {
     });
   });
   refreshIcons();
+}
+
+/* 4b. Threat Relationship Explorer */
+async function loadThreatExplorer() {
+  try {
+    const res = await api("/api/audit-logs?limit=50");
+    ws.allLogs = res.logs || [];
+  } catch (err) {
+    return toast(err.message, "error");
+  }
+
+  const agents = [ws.mode === "gemini" ? "Gemini Live Agent" : "Offline Sim Agent"];
+  const sources = [...new Set(ws.allLogs.map((l) => l.params?.email_id || l.params?.to || "Inbox Query").filter(Boolean))].slice(0, 6);
+  const signals = [...new Set(ws.allLogs.flatMap((l) => (Array.isArray(l.threat_signals) ? l.threat_signals : [])))];
+  if (!signals.length) signals.push("No active signals");
+  const tools = [...new Set(ws.allLogs.map((l) => l.tool_name).filter(Boolean))];
+  const verdicts = ["ALLOW", "BLOCK", "REQUIRE_APPROVAL"];
+
+  const cols = [
+    { key: "agent", label: "01 // AI Agent", items: agents },
+    { key: "source", label: "02 // Targets & Sources", items: sources },
+    { key: "signal", label: "03 // Threat Findings", items: signals.slice(0, 6) },
+    { key: "tool", label: "04 // Sandbox Tools", items: tools },
+    { key: "verdict", label: "05 // Gateway Verdicts", items: verdicts },
+  ];
+
+  const container = document.getElementById("threat-graph-columns");
+  container.innerHTML = cols
+    .map(
+      (c) => `
+      <div>
+        <div class="threat-col-head">${esc(c.label)}</div>
+        ${c.items
+          .map(
+            (item) => `
+            <button class="threat-node" data-tcol="${esc(c.key)}" data-tval="${esc(item)}">
+              <div class="mono" style="font-weight:600; color:var(--navy); word-break:break-word;">${esc(item)}</div>
+            </button>`
+          )
+          .join("")}
+      </div>`
+    )
+    .join("");
+
+  container.querySelectorAll(".threat-node").forEach((btn) => {
+    btn.addEventListener("click", () => selectThreatNode(btn.dataset.tcol, btn.dataset.tval));
+  });
+
+  if (verdicts.includes("BLOCK")) selectThreatNode("verdict", "BLOCK");
+}
+
+function selectThreatNode(col, val) {
+  const matches = ws.allLogs.filter((l) => {
+    if (col === "agent") return true;
+    if (col === "source") return (l.params?.email_id || l.params?.to || "Inbox Query") === val;
+    if (col === "signal") return Array.isArray(l.threat_signals) && l.threat_signals.includes(val);
+    if (col === "tool") return l.tool_name === val;
+    if (col === "verdict") return l.verdict === val;
+    return false;
+  });
+
+  const relSources = new Set(matches.map((l) => l.params?.email_id || l.params?.to || "Inbox Query"));
+  const relSignals = new Set(matches.flatMap((l) => (Array.isArray(l.threat_signals) ? l.threat_signals : [])));
+  const relTools = new Set(matches.map((l) => l.tool_name));
+  const relVerdicts = new Set(matches.map((l) => l.verdict));
+
+  document.querySelectorAll(".threat-node").forEach((n) => {
+    const c = n.dataset.tcol;
+    const v = n.dataset.tval;
+    const isActive = c === col && v === val;
+    const isRel =
+      (c === "agent" && matches.length > 0) ||
+      (c === "source" && relSources.has(v)) ||
+      (c === "signal" && relSignals.has(v)) ||
+      (c === "tool" && relTools.has(v)) ||
+      (c === "verdict" && relVerdicts.has(v));
+    n.classList.toggle("active", isActive);
+    n.classList.toggle("related", !isActive && isRel);
+  });
+
+  document.getElementById("threat-node-title").textContent = val;
+  const badge = document.getElementById("threat-node-badge");
+  badge.textContent = `${matches.length} Event(s)`;
+  badge.className = `pill ${col === "verdict" ? verdictPillClass(val) : "pill-neutral"}`;
+
+  const body = document.getElementById("threat-node-body");
+  if (!matches.length) {
+    body.innerHTML = `<p>No matching backend audit events for this node.</p>`;
+    return;
+  }
+  body.innerHTML = `
+    <div style="display:flex; flex-direction:column; gap:0.5rem;">
+      ${matches
+        .slice(0, 6)
+        .map(
+          (m, idx) => `
+          <div style="padding:0.55rem; border:1px solid var(--border); border-radius:6px; background:var(--cloud);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="mono" style="font-size:0.7rem; font-weight:600;">${esc(m.decision_id)}</span>
+              <span class="pill ${verdictPillClass(m.verdict)}">${esc(m.verdict)}</span>
+            </div>
+            <div style="font-size:0.78rem; color:var(--navy); margin:0.2rem 0;">${esc((m.trusted_user_task || "").slice(0, 70))}</div>
+            <button class="btn btn-outline btn-sm" data-threat-inspect="${idx}" style="margin-top:0.2rem;">Inspect 7-Stage Flow</button>
+          </div>`
+        )
+        .join("")}
+    </div>`;
+
+  body.querySelectorAll("[data-threat-inspect]").forEach((b) => {
+    b.addEventListener("click", () => openInInspector(matches[Number(b.dataset.threatInspect)]));
+  });
 }
 
 /* 5. Approval Center */
@@ -966,6 +1103,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("stream-search")?.addEventListener("input", renderActivityStream);
   document.getElementById("stream-verdict")?.addEventListener("change", renderActivityStream);
+  document.getElementById("stream-sort")?.addEventListener("change", renderActivityStream);
+  document.getElementById("btn-refresh-threats")?.addEventListener("click", loadThreatExplorer);
 
   document.getElementById("ws-mobile-btn")?.addEventListener("click", () => {
     document.getElementById("ws-sidebar").classList.toggle("open");

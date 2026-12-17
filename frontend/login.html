@@ -3,32 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SentinelAI — AI Security Control Plane</title>
+  <title>Sign In — SentinelAI AI Trust Control Plane</title>
   <link rel="icon" type="image/svg+xml" href="/assets/sentinel-logo.svg" />
   <link rel="stylesheet" href="/public.css" />
   <script src="/auth.js" defer></script>
 </head>
 <body>
   <div class="cp-auth-shell">
-    <section class="cp-auth-left">
-      <a href="/" class="cp-brand">
-        <img src="/assets/sentinel-logo.svg" alt="SentinelAI Emblem" />
-        <div>
-          <div class="cp-brand-name">SentinelAI</div>
-          <div class="cp-brand-tag">Trust the Agent. Verify the Action.</div>
+    <!-- LEFT SIDE (50%): High-Definition Cybersecurity Hero -->
+    <aside class="cp-auth-right" aria-label="SentinelAI Trust Control Plane">
+      <img src="/assets/sentinel-hero-hd.jpg" alt="SentinelAI AI Security Control Plane" class="cp-hero-img" />
+      <div class="cp-hero-scrim" style="justify-content:space-between;">
+        <a href="/" class="cp-brand" style="color:#FFFFFF;">
+          <img src="/assets/sentinel-logo.svg" alt="SentinelAI Emblem" />
+          <div>
+            <div class="cp-brand-name" style="color:#FFFFFF;">SentinelAI</div>
+            <div class="cp-brand-tag" style="color:#6EE7B7;">AI Security Gateway</div>
+          </div>
+        </a>
+
+        <div class="cp-hero-note">
+          <div class="cp-hero-status">Detect &bull; Prevent &bull; Verify</div>
+          <h2>Trust the Agent. Verify the Action.</h2>
+          <p>
+            Independent deterministic security gateway that intercepts autonomous AI agent tool calls,
+            verifies source trust, and blocks indirect prompt injection before execution.
+          </p>
         </div>
-      </a>
+      </div>
+    </aside>
+
+    <!-- RIGHT SIDE (50%): Clean Enterprise Login Form -->
+    <section class="cp-auth-left">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <a href="/" class="cp-brand">
+          <img src="/assets/sentinel-logo.svg" alt="SentinelAI Emblem" />
+          <div>
+            <div class="cp-brand-name">SentinelAI</div>
+            <div class="cp-brand-tag">AI Trust Control Plane</div>
+          </div>
+        </a>
+        <span class="demo-pw-btn" style="cursor:default;">Sandbox Ready</span>
+      </div>
 
       <div class="cp-auth-main">
-        <div class="cp-kicker">AI Security Control Plane</div>
-        <h1>Authenticate to Security Console</h1>
-        <p class="cp-auth-desc">Sign in to inspect autonomous agent tool calls, run adversarial simulations, and manage gateway policies.</p>
+        <div class="cp-kicker">Operator Authentication</div>
+        <h1>Welcome back</h1>
+        <p class="cp-auth-desc">Securely access the SentinelAI control plane and monitor your AI agent actions.</p>
 
         <div id="auth-error" class="alert-box alert-error" role="alert"></div>
 
         <form id="login-form" novalidate>
           <div class="form-group">
-            <label for="login-email">Operator Email</label>
+            <label for="login-email">Email address</label>
             <input type="email" id="login-email" class="form-control" placeholder="alex.morgan@example.com" autocomplete="username" required />
           </div>
           <div class="form-group">
@@ -42,12 +69,12 @@
           <div class="auth-meta-row">
             <label class="remember-label">
               <input type="checkbox" id="login-remember" checked />
-              <span>Keep session active (12h)</span>
+              <span>Remember me (12h session)</span>
             </label>
-            <a href="/register" style="color:var(--green); font-weight:600;">Provision Tenant</a>
+            <a href="/register" style="color:var(--green); font-weight:600;">Create account</a>
           </div>
 
-          <button type="submit" id="btn-signin" class="btn btn-primary" style="width:100%;">Sign In to Control Plane</button>
+          <button type="submit" id="btn-signin" class="btn btn-green" style="width:100%;">Sign in &rarr;</button>
         </form>
 
         <div class="sandbox-panel">
@@ -56,7 +83,7 @@
             <button type="button" class="demo-pw-btn" id="btn-copy-demo-pw" title="Copy demo password">NexoraDemo#2026</button>
           </div>
 
-          <button type="button" class="btn btn-green" style="width:100%; margin-bottom:0.6rem; padding:0.54rem 0.9rem; font-size:0.84rem;" data-launch-demo>
+          <button type="button" class="btn btn-primary" style="width:100%; margin-bottom:0.6rem; padding:0.54rem 0.9rem; font-size:0.84rem;" data-launch-demo>
             Launch Interactive Sandbox
           </button>
 
@@ -85,24 +112,10 @@
       </div>
 
       <div class="cp-auth-footer">
-        <span>SENTINELAI // CONTROL PLANE</span>
-        <a href="/docs" target="_blank" rel="noopener">OPENAPI SPEC</a>
+        <span>End-to-end Security &bull; RBAC &bull; Audit Logging</span>
+        <a href="/docs" target="_blank" rel="noopener">API DOCS</a>
       </div>
     </section>
-
-    <aside class="cp-auth-right" aria-label="SentinelAI Security Architecture">
-      <img src="/assets/sentinel-hero-hd.jpg" alt="SentinelAI Security Control Plane" class="cp-hero-img" />
-      <div class="cp-hero-scrim">
-        <div class="cp-hero-note">
-          <div class="cp-hero-status">Deterministic Interception Gateway</div>
-          <h2>Zero-Trust Execution Control for Autonomous AI Agents</h2>
-          <p>
-            Every proposed tool call is intercepted outside the LLM, verified for source trust and prompt injection,
-            validated against server-side permissions, and recorded in an immutable SQLite audit trail.
-          </p>
-        </div>
-      </div>
-    </aside>
   </div>
 </body>
 </html>

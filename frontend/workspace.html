@@ -31,6 +31,9 @@
         <button class="nav-btn" data-page="inspector" data-perm="dashboard" data-label="Action Interception Engine">
           <i data-lucide="scan-search"></i>
         </button>
+        <button class="nav-btn" data-page="threats" data-perm="dashboard" data-label="Threat Explorer">
+          <i data-lucide="network"></i>
+        </button>
         <button class="nav-btn" data-page="approvals" data-perm="approvals" data-label="Approval Center">
           <i data-lucide="clipboard-check"></i>
           <span class="nav-dot-badge" id="nav-pending-count">0</span>
@@ -203,13 +206,18 @@
                     <h3>Security Activity Stream</h3>
                     <span class="panel-kicker">Select any event to investigate in the right-side intelligence panel</span>
                   </div>
-                  <div style="display:flex; gap:0.4rem;">
-                    <input type="text" id="stream-search" class="form-control" style="width:175px; padding:0.3rem 0.55rem; font-size:0.76rem;" placeholder="Filter stream..." />
-                    <select id="stream-verdict" style="width:120px; padding:0.3rem 0.45rem; font-size:0.76rem;">
+                  <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                    <input type="text" id="stream-search" class="form-control" style="width:155px; padding:0.3rem 0.55rem; font-size:0.76rem;" placeholder="Filter stream..." />
+                    <select id="stream-verdict" style="width:115px; padding:0.3rem 0.45rem; font-size:0.76rem;">
                       <option value="">All Verdicts</option>
                       <option value="ALLOW">ALLOW</option>
                       <option value="BLOCK">BLOCK</option>
                       <option value="REQUIRE_APPROVAL">APPROVAL</option>
+                    </select>
+                    <select id="stream-sort" style="width:110px; padding:0.3rem 0.45rem; font-size:0.76rem;">
+                      <option value="newest">Newest</option>
+                      <option value="oldest">Oldest</option>
+                      <option value="risk">Highest Risk</option>
                     </select>
                   </div>
                 </div>
@@ -353,6 +361,41 @@
             </div>
           </div>
           <div id="inspector-container"></div>
+        </section>
+
+        <!-- 4b. THREAT RELATIONSHIP EXPLORER -->
+        <section id="view-threats" class="page-view">
+          <div class="page-head">
+            <div>
+              <div class="page-head-kicker">Relationship Intelligence</div>
+              <h1>Threat Explorer</h1>
+              <p>Inspect live relationships between AI agents, untrusted sources, threat signals, tools, and gateway decisions.</p>
+            </div>
+            <button class="btn btn-outline btn-sm" id="btn-refresh-threats"><i data-lucide="refresh-cw"></i> Refresh Graph</button>
+          </div>
+          <div class="threat-explorer-grid">
+            <div class="cp-panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Entity &amp; Threat Relationship Map</h3>
+                  <span class="panel-kicker">Click any node to highlight connected events and inspect evidence</span>
+                </div>
+              </div>
+              <div id="threat-graph-columns" class="threat-columns"></div>
+            </div>
+            <aside class="cp-panel" id="threat-detail-panel">
+              <div class="panel-head" style="border-bottom:1px solid var(--border); padding-bottom:0.65rem;">
+                <div>
+                  <span class="panel-kicker">Node Inspector</span>
+                  <h3 id="threat-node-title">Select a Node</h3>
+                </div>
+                <span class="pill pill-neutral" id="threat-node-badge">Graph</span>
+              </div>
+              <div id="threat-node-body" style="font-size:0.82rem; color:var(--text-sec);">
+                Click any agent, source, threat signal, tool, or verdict node to inspect matching backend audit events.
+              </div>
+            </aside>
+          </div>
         </section>
 
         <!-- 5. APPROVAL CENTER -->
