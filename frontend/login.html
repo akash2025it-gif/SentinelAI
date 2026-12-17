@@ -3,31 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In — SentinelAI Security Operations</title>
+  <title>SentinelAI — AI Security Control Plane</title>
   <link rel="icon" type="image/svg+xml" href="/assets/sentinel-logo.svg" />
   <link rel="stylesheet" href="/public.css" />
   <script src="/auth.js" defer></script>
 </head>
 <body>
-  <div class="auth-split">
-    <section class="auth-left">
-      <a href="/" class="auth-brand">
-        <img src="/assets/sentinel-logo.svg" alt="SentinelAI Shield Logo" />
-        <div class="auth-brand-text">
-          <span class="auth-brand-name">SentinelAI</span>
-          <span class="auth-brand-tag">Trust the Agent. Verify the Action.</span>
+  <div class="cp-auth-shell">
+    <section class="cp-auth-left">
+      <a href="/" class="cp-brand">
+        <img src="/assets/sentinel-logo.svg" alt="SentinelAI Emblem" />
+        <div>
+          <div class="cp-brand-name">SentinelAI</div>
+          <div class="cp-brand-tag">Trust the Agent. Verify the Action.</div>
         </div>
       </a>
 
-      <div class="auth-form-wrap">
-        <h1>Security Console Sign In</h1>
-        <p class="auth-sub">Authenticate to access the AI Agent Security Gateway and Audit Console.</p>
+      <div class="cp-auth-main">
+        <div class="cp-kicker">AI Security Control Plane</div>
+        <h1>Authenticate to Security Console</h1>
+        <p class="cp-auth-desc">Sign in to inspect autonomous agent tool calls, run adversarial simulations, and manage gateway policies.</p>
 
         <div id="auth-error" class="alert-box alert-error" role="alert"></div>
 
         <form id="login-form" novalidate>
           <div class="form-group">
-            <label for="login-email">Work email</label>
+            <label for="login-email">Operator Email</label>
             <input type="email" id="login-email" class="form-control" placeholder="alex.morgan@example.com" autocomplete="username" required />
           </div>
           <div class="form-group">
@@ -38,75 +39,67 @@
             </div>
           </div>
 
-          <div class="auth-row-between">
+          <div class="auth-meta-row">
             <label class="remember-label">
               <input type="checkbox" id="login-remember" checked />
               <span>Keep session active (12h)</span>
             </label>
-            <a href="/register" style="color:var(--green-700); font-weight:600;">Create Workspace</a>
+            <a href="/register" style="color:var(--green); font-weight:600;">Provision Tenant</a>
           </div>
 
-          <button type="submit" id="btn-signin" class="btn btn-primary" style="width:100%;">Sign In to Console</button>
+          <button type="submit" id="btn-signin" class="btn btn-primary" style="width:100%;">Sign In to Control Plane</button>
         </form>
 
-        <div class="demo-box">
-          <div class="demo-box-head">
-            <span class="demo-box-title">Sandbox Demo (Nexora Technologies)</span>
-            <button type="button" class="demo-pw-pill mono" id="btn-copy-demo-pw" title="Copy demo password">
-              NexoraDemo#2026
-            </button>
+        <div class="sandbox-panel">
+          <div class="sandbox-head">
+            <span class="sandbox-label">Sandbox Evaluation Access</span>
+            <button type="button" class="demo-pw-btn" id="btn-copy-demo-pw" title="Copy demo password">NexoraDemo#2026</button>
           </div>
 
-          <button type="button" class="btn btn-green" style="width:100%; margin-bottom:0.6rem; padding:0.55rem 0.9rem; font-size:0.84rem;" data-launch-demo>
-            Launch Interactive Demo (1-Click)
+          <button type="button" class="btn btn-green" style="width:100%; margin-bottom:0.6rem; padding:0.54rem 0.9rem; font-size:0.84rem;" data-launch-demo>
+            Launch Interactive Sandbox
           </button>
 
-          <div class="demo-cred-row">
+          <div class="sandbox-role-row">
             <div>
               <strong>Alex Morgan</strong> <span style="color:var(--text-muted);">(Administrator)</span><br />
-              <span class="mono" style="font-size:0.71rem; color:var(--text-muted);">alex.morgan@example.com</span>
+              <span class="mono" style="font-size:0.7rem; color:var(--text-muted);">alex.morgan@example.com</span>
             </div>
-            <button type="button" class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.74rem;" data-demo-login="alex.morgan@example.com">Sign In</button>
+            <button type="button" class="btn btn-outline" style="padding:0.24rem 0.58rem; font-size:0.74rem;" data-demo-login="alex.morgan@example.com">Sign In</button>
           </div>
-          <div class="demo-cred-row">
+          <div class="sandbox-role-row">
             <div>
               <strong>Sarah Chen</strong> <span style="color:var(--text-muted);">(Security Analyst)</span><br />
-              <span class="mono" style="font-size:0.71rem; color:var(--text-muted);">sarah.chen@example.com</span>
+              <span class="mono" style="font-size:0.7rem; color:var(--text-muted);">sarah.chen@example.com</span>
             </div>
-            <button type="button" class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.74rem;" data-demo-login="sarah.chen@example.com">Sign In</button>
+            <button type="button" class="btn btn-outline" style="padding:0.24rem 0.58rem; font-size:0.74rem;" data-demo-login="sarah.chen@example.com">Sign In</button>
           </div>
-          <div class="demo-cred-row">
+          <div class="sandbox-role-row">
             <div>
               <strong>James Wilson</strong> <span style="color:var(--text-muted);">(Employee)</span><br />
-              <span class="mono" style="font-size:0.71rem; color:var(--text-muted);">james.wilson@example.com</span>
+              <span class="mono" style="font-size:0.7rem; color:var(--text-muted);">james.wilson@example.com</span>
             </div>
-            <button type="button" class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.74rem;" data-demo-login="james.wilson@example.com">Sign In</button>
+            <button type="button" class="btn btn-outline" style="padding:0.24rem 0.58rem; font-size:0.74rem;" data-demo-login="james.wilson@example.com">Sign In</button>
           </div>
         </div>
       </div>
 
-      <div class="auth-footer-links">
-        <span>SentinelAI &bull; Enterprise Agent Firewall</span>
-        <a href="/docs" target="_blank" rel="noopener">API Docs</a>
+      <div class="cp-auth-footer">
+        <span>SENTINELAI // CONTROL PLANE</span>
+        <a href="/docs" target="_blank" rel="noopener">OPENAPI SPEC</a>
       </div>
     </section>
 
-    <aside class="auth-right" aria-label="SentinelAI Security Gateway">
-      <div class="auth-hero-card">
-        <div class="hero-status-tag">
-          <span class="hero-dot"></span>
-          <span>4-Layer Deterministic Security Gateway</span>
-        </div>
-        <h2>Independent Action-Level Protection for Autonomous AI Agents</h2>
-        <p>
-          Every proposed tool call is intercepted outside the LLM, inspected for indirect prompt injection,
-          validated against server-side permissions, and recorded in an immutable audit trail.
-        </p>
-        <div class="hero-pillars">
-          <span class="hero-pillar">Trust Boundary Separation</span>
-          <span class="hero-pillar">Prompt-Injection Detection</span>
-          <span class="hero-pillar">Human-in-the-Loop Approval</span>
-          <span class="hero-pillar">RBAC + Org Isolation</span>
+    <aside class="cp-auth-right" aria-label="SentinelAI Security Architecture">
+      <img src="/assets/sentinel-hero-hd.jpg" alt="SentinelAI Security Control Plane" class="cp-hero-img" />
+      <div class="cp-hero-scrim">
+        <div class="cp-hero-note">
+          <div class="cp-hero-status">Deterministic Interception Gateway</div>
+          <h2>Zero-Trust Execution Control for Autonomous AI Agents</h2>
+          <p>
+            Every proposed tool call is intercepted outside the LLM, verified for source trust and prompt injection,
+            validated against server-side permissions, and recorded in an immutable SQLite audit trail.
+          </p>
         </div>
       </div>
     </aside>

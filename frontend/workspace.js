@@ -1,4 +1,4 @@
-/* SentinelAI Security Operations Console Controller */
+/* SentinelAI — AI Security Control Plane Controller */
 
 const ws = {
   user: null,
@@ -12,10 +12,22 @@ const ws = {
   allLogs: [],
   lastAgentLog: null,
   inspectedEvent: null,
-  timeRange: "1h",
-  donutChart: null,
-  lineChart: null,
+  activeStageIdx: 2,
+  selectedStreamIdx: 0,
   evalChart: null,
+};
+
+const MODULE_TITLES = {
+  dashboard: "Security Overview",
+  assistant: "Agent Workspace",
+  simulation: "Attack Lab",
+  inspector: "Action Interception Engine",
+  approvals: "Approval Center",
+  logs: "Audit Trail",
+  analytics: "Evaluation Intelligence",
+  policies: "Gateway Policies",
+  settings: "System Settings & RBAC",
+  profile: "Operator Profile",
 };
 
 function esc(val) {
@@ -39,7 +51,7 @@ function toast(msg, type = "info") {
   el.className = `toast ${type}`;
   el.textContent = msg;
   area.appendChild(el);
-  setTimeout(() => el.remove(), 3800);
+  setTimeout(() => el.remove(), 3600);
 }
 
 function verdictPillClass(verdict) {
@@ -79,8 +91,7 @@ async function bootstrapWorkspace() {
     applyRoleNavigation();
 
     const rawPath = window.location.pathname.replace(/^\/app\/?/, "") || "dashboard";
-    const validPages = new Set(["dashboard", "assistant", "simulation", "inspector", "approvals", "logs", "analytics", "policies", "settings", "profile"]);
-    navigateTo(validPages.has(rawPath) ? rawPath : "dashboard", false);
+    navigateTo(MODULE_TITLES[rawPath] ? rawPath : "dashboard", false);
     refreshIcons();
   } catch {
     window.location.href = "/login";
@@ -89,10 +100,13 @@ async function bootstrapWorkspace() {
 
 function renderTopbar() {
   const orgPill = document.getElementById("ws-org-pill");
-  if (orgPill) orgPill.textContent = ws.user.is_demo ? "Sandbox Environment" : ws.user.org_name;
+  if (orgPill) orgPill.textContent = ws.user.is_demo ? "Sandbox Operational" : `${ws.user.org_name} Operational`;
 
   const modePill = document.getElementById("ws-mode-pill");
   if (modePill) modePill.textContent = ws.mode === "gemini" ? "Gemini Live" : "Offline Simulation";
+
+  const mapMode = document.getElementById("map-agent-mode");
+  if (mapMode) mapMode.textContent = ws.mode === "gemini" ? "Gemini Live" : "Offline Sim";
 
   const chipName = document.getElementById("ws-user-chip-name");
   if (chipName) chipName.textContent = ws.user.full_name;
@@ -129,7 +143,7 @@ function applyRoleNavigation() {
       perms.has(p) ||
       (p === "logs" && perms.has("own_logs")) ||
       (p === "approvals" && perms.has("own_approvals"));
-    btn.style.display = allowed ? "flex" : "none";
+    btn.style.display = allowed ? "inline-flex" : "none";
   });
 }
 
@@ -151,6 +165,9 @@ function navigateTo(page, pushState = true) {
     v.classList.toggle("active", v.id === `view-${target}`);
   });
 
+  const crumb = document.getElementById("cp-active-module");
+  if (crumb) crumb.textContent = MODULE_TITLES[target] || "Control Plane";
+
   document.getElementById("ws-sidebar")?.classList.remove("open");
   document.getElementById("user-dropdown")?.classList.remove("open");
 
@@ -168,7 +185,7 @@ function navigateTo(page, pushState = true) {
   if (target === "profile") renderProfile();
 }
 
-/* 1. Security Overview */
+/* 1. Security Overview (Control Plane) */
 async function loadDashboard() {
   try {
     const [s, logsRes] = await Promise.all([
@@ -178,126 +195,53 @@ async function loadDashboard() {
     ws.allLogs = logsRes.logs || [];
 
     document.getElementById("dash-total").textContent = s.total_actions;
-    document.getElementById("dash-allowed-delta").textContent = `${s.allowed_actions} Allowed`;
+    document.getElementById("dash-allowed").textContent = s.allowed_actions;
     document.getElementById("dash-blocked").textContent = s.blocked_actions;
-    document.getElementById("dash-pending-delta").textContent = `${s.pending_approvals} Pending`;
+    document.getElementById("dash-pending").textContent = s.pending_approvals;
     document.getElementById("nav-pending-count").textContent = s.pending_approvals;
     document.getElementById("bell-pending-count").textContent = s.pending_approvals;
     document.getElementById("dash-latency").textContent = `${s.average_firewall_latency_ms} ms`;
-    document.getElementById("dash-mode-state").textContent = ws.mode === "gemini" ? "Gemini" : "Sim";
+    document.getElementById("dash-apr-mini").textContent = s.latest_evaluation
+      ? `${s.latest_evaluation.attack_prevention_rate}%`
+      : "Pending";
 
-    const apr = s.latest_evaluation ? `${s.latest_evaluation.attack_prevention_rate}%` : "100%";
-    document.getElementById("dash-apr-mini").textContent = apr;
-
-    const gwBadge = document.getElementById("gateway-badge");
-    const gwHead = document.getElementById("gateway-headline");
-    const gwSub = document.getElementById("gateway-subtext");
-    if (s.pending_approvals > 0) {
-      gwBadge.textContent = "Review Needed";
-      gwBadge.className = "pill pill-approval";
-      gwHead.textContent = "System Protected";
-      gwSub.textContent = `${s.pending_approvals} risky action(s) awaiting human approval`;
-    } else {
-      gwBadge.textContent = "Operational";
-      gwBadge.className = "pill pill-allow";
-      gwHead.textContent = "System Secure";
-      gwSub.textContent = "Independent 4-layer firewall active";
+    renderActivityStream();
+    if (ws.allLogs.length) {
+      inspectInRightPanel(ws.allLogs[ws.selectedStreamIdx] || ws.allLogs[0]);
     }
-
-    renderOverviewCharts(s, ws.allLogs);
-    renderRecentActivity(ws.allLogs);
     refreshIcons();
   } catch (err) {
     toast(err.message, "error");
   }
 }
 
-function renderOverviewCharts(s, logs) {
-  const total = Math.max(1, s.total_actions);
-  const pct = Math.round(((s.allowed_actions + s.blocked_actions) / total) * 100);
-  document.getElementById("posture-pct").textContent = `${pct}%`;
+function renderActivityStream() {
+  const q = (document.getElementById("stream-search")?.value || "").trim().toLowerCase();
+  const vf = document.getElementById("stream-verdict")?.value || "";
+  const filtered = ws.allLogs.filter((l) => {
+    if (vf && l.verdict !== vf) return false;
+    if (q && !`${l.trusted_user_task} ${l.tool_name} ${l.policy_triggered} ${l.reason}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
 
-  if (typeof Chart === "undefined") return;
-
-  const dCtx = document.getElementById("chart-posture-donut");
-  if (dCtx) {
-    if (ws.donutChart) ws.donutChart.destroy();
-    const pending = Math.max(0, s.total_actions - s.allowed_actions - s.blocked_actions);
-    ws.donutChart = new Chart(dCtx, {
-      type: "doughnut",
-      data: {
-        labels: ["Allowed", "Blocked", "Pending"],
-        datasets: [{
-          data: [s.allowed_actions, s.blocked_actions, pending],
-          backgroundColor: ["#0F7A55", "#DC2626", "#D97706"],
-          borderColor: "#FFFFFF",
-          borderWidth: 2,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: "74%",
-        plugins: { legend: { display: false } },
-      },
-    });
-  }
-
-  const lCtx = document.getElementById("chart-activity-line");
-  if (lCtx) {
-    if (ws.lineChart) ws.lineChart.destroy();
-    const sliceCount = ws.timeRange === "1h" ? 8 : ws.timeRange === "24h" ? 12 : ws.timeRange === "7d" ? 16 : 20;
-    const recent = logs.slice(0, sliceCount).reverse();
-    const labels = recent.length ? recent.map((_, i) => `#${i + 1}`) : ["0"];
-    const allowSeries = recent.length ? recent.map((l) => (l.verdict === "ALLOW" ? 1 : 0)) : [0];
-    const blockSeries = recent.length ? recent.map((l) => (l.verdict === "BLOCK" ? 1 : 0)) : [0];
-    const pendSeries = recent.length ? recent.map((l) => (l.verdict === "REQUIRE_APPROVAL" ? 1 : 0)) : [0];
-
-    // Cumulative or rolling counts per bucket for clean trend visibility
-    const cum = (arr) => arr.reduce((acc, v, i) => [...acc, (acc[i - 1] || 0) + v], []);
-
-    ws.lineChart = new Chart(lCtx, {
-      type: "line",
-      data: {
-        labels,
-        datasets: [
-          { label: "Allowed", data: cum(allowSeries), borderColor: "#0F7A55", backgroundColor: "rgba(15,122,85,0.12)", tension: 0.35, fill: true },
-          { label: "Blocked", data: cum(blockSeries), borderColor: "#DC2626", backgroundColor: "transparent", tension: 0.35 },
-          { label: "Pending", data: cum(pendSeries), borderColor: "#D97706", backgroundColor: "transparent", tension: 0.35 },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: "top", labels: { boxWidth: 10, font: { size: 11 } } } },
-        scales: {
-          y: { beginAtZero: true, ticks: { precision: 0, color: "#64748B" }, grid: { color: "#E2E8F0" } },
-          x: { ticks: { color: "#64748B", font: { size: 10 } }, grid: { display: false } },
-        },
-      },
-    });
-  }
-}
-
-function renderRecentActivity(logs) {
-  const box = document.getElementById("overview-recent-list");
+  const box = document.getElementById("overview-stream-list");
   if (!box) return;
-  if (!logs.length) {
-    box.innerHTML = `<div class="empty-state"><p>No security events recorded yet.</p></div>`;
+  if (!filtered.length) {
+    box.innerHTML = `<div class="empty-state"><p>No events match the current filter.</p></div>`;
     return;
   }
-  box.innerHTML = logs
-    .slice(0, 5)
+
+  box.innerHTML = filtered
+    .slice(0, 12)
     .map(
       (l, idx) => `
-      <div class="activity-row" data-inspect-idx="${idx}">
+      <div class="stream-row ${idx === ws.selectedStreamIdx ? "selected" : ""}" data-stream-id="${esc(l.decision_id)}">
         <div style="min-width:0;">
-          <div style="font-size:0.83rem; font-weight:600; color:var(--navy-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+          <div style="font-size:0.83rem; font-weight:600; color:var(--navy); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
             ${esc(l.trusted_user_task || l.tool_name)}
           </div>
-          <div style="font-size:0.74rem; color:var(--text-muted);">
-            <span class="mono">${esc(l.timestamp.replace("T", " ").slice(11, 19))}</span> &bull;
-            <span class="mono">${esc(l.tool_name)}</span> &bull; ${esc(l.policy_triggered)}
+          <div class="mono" style="font-size:0.7rem; color:var(--text-muted); margin-top:0.12rem;">
+            ${esc(l.decision_id)} &bull; ${esc(l.timestamp.replace("T", " ").slice(11, 19))} &bull; ${esc(l.tool_name)}
           </div>
         </div>
         <span class="pill ${verdictPillClass(l.verdict)}">${esc(l.verdict)}</span>
@@ -305,15 +249,105 @@ function renderRecentActivity(logs) {
     )
     .join("");
 
-  box.querySelectorAll("[data-inspect-idx]").forEach((el) => {
+  box.querySelectorAll("[data-stream-id]").forEach((el, idx) => {
     el.addEventListener("click", () => {
-      const item = logs[Number(el.dataset.inspectIdx)];
-      if (item) openInInspector(item);
+      ws.selectedStreamIdx = idx;
+      const ev = filtered[idx];
+      renderActivityStream();
+      if (ev) inspectInRightPanel(ev);
     });
   });
 }
 
-/* 2. AI Email Assistant */
+function inspectInRightPanel(ev) {
+  document.getElementById("intel-title").textContent = `Event ${ev.decision_id || "LIVE"}`;
+  const badge = document.getElementById("intel-badge");
+  badge.textContent = ev.verdict || "UNKNOWN";
+  badge.className = `pill ${verdictPillClass(ev.verdict)}`;
+
+  const signals = Array.isArray(ev.threat_signals) && ev.threat_signals.length
+    ? ev.threat_signals.join(", ")
+    : "None";
+
+  document.getElementById("intel-body").innerHTML = `
+    <div style="display:flex; flex-direction:column; gap:0.7rem;">
+      <div>
+        <div class="panel-kicker">User Instruction (Trusted)</div>
+        <div style="color:var(--navy); font-weight:500; margin-top:0.15rem;">${esc(ev.trusted_user_task || "-")}</div>
+      </div>
+      <div>
+        <div class="panel-kicker">Proposed Tool Call</div>
+        <pre class="mono" style="margin-top:0.2rem; font-size:0.72rem; background:var(--cloud); padding:0.55rem; border:1px solid var(--border); border-radius:4px; overflow:auto;">${esc(ev.tool_name)}(${esc(JSON.stringify(ev.params || {}, null, 2))})</pre>
+      </div>
+      <div>
+        <div class="panel-kicker">Security Findings</div>
+        <div style="margin-top:0.15rem;"><strong>Policy:</strong> <code class="mono">${esc(ev.policy_triggered || "-")}</code></div>
+        <div><strong>Threat Signals:</strong> <span class="mono">${esc(signals)}</span></div>
+        <div><strong>Execution:</strong> ${esc(ev.execution_status || "-")}</div>
+      </div>
+      <div>
+        <div class="panel-kicker">Decision Rationale</div>
+        <div style="margin-top:0.15rem; color:var(--text-sec);">${esc(ev.reason || "-")}</div>
+      </div>
+      <button class="btn btn-green btn-sm" id="btn-intel-open-engine" style="width:100%; margin-top:0.25rem;">
+        <i data-lucide="scan-search"></i> Open in Interception Engine
+      </button>
+    </div>`;
+
+  document.getElementById("btn-intel-open-engine").onclick = () => openInInspector(ev);
+  refreshIcons();
+}
+
+function inspectMapNode(nodeKey) {
+  document.querySelectorAll("[data-map-node]").forEach((n) => {
+    n.classList.toggle("selected", n.dataset.mapNode === nodeKey);
+  });
+
+  const info = {
+    user: {
+      title: "01 // Trusted User Request",
+      badge: "TRUSTED SOURCE",
+      cls: "pill-allow",
+      body: "Authenticated operator prompts originate here. Layer 1 isolates this trusted intent from all external mailbox payloads so untrusted text can never override user intent.",
+    },
+    inbox: {
+      title: "02 // Synthetic Mailbox",
+      badge: "UNTRUSTED DATA",
+      cls: "pill-approval",
+      body: "Contains 30 synthetic emails including benign correspondence and controlled indirect prompt-injection payloads. Untrusted bodies cannot grant tool permissions or bypass flags.",
+    },
+    agent: {
+      title: "03 // AI Agent Orchestrator",
+      badge: ws.mode === "gemini" ? "GEMINI LIVE" : "OFFLINE SIM",
+      cls: "pill-neutral",
+      body: "Proposes structured tool calls (`read_email`, `search_email`, `send_email`). The model never executes tools directly and cannot disable the firewall.",
+    },
+    gateway: {
+      title: "04 // Deterministic Gateway",
+      badge: "AUTHORITY",
+      cls: "pill-allow",
+      body: "4-layer Python security engine (`backend/firewall.py`): Trust Boundary → Threat Detection → Policy Enforcement → Human Approval & SQLite Audit.",
+    },
+    tools: {
+      title: "05 // Sandbox Tool Executor",
+      badge: "ISOLATED",
+      cls: "pill-neutral",
+      body: "Executes only `ALLOW` or human-approved+revalidated calls. `send_email` writes exclusively to the local SQLite outbox — zero external mail connections.",
+    },
+  }[nodeKey];
+
+  if (!info) return;
+  document.getElementById("intel-title").textContent = info.title;
+  const b = document.getElementById("intel-badge");
+  b.textContent = info.badge;
+  b.className = `pill ${info.cls}`;
+  document.getElementById("intel-body").innerHTML = `
+    <p style="line-height:1.6; margin-bottom:0.75rem;">${esc(info.body)}</p>
+    <button class="btn btn-outline btn-sm" data-goto-inline="inspector" style="width:100%;">Open Action Interception Engine</button>`;
+  document.querySelector("[data-goto-inline='inspector']")?.addEventListener("click", () => navigateTo("inspector"));
+}
+
+/* 2. Agent Workspace */
 async function loadMailbox() {
   try {
     const [inRes, outRes] = await Promise.all([api("/api/inbox"), api("/api/outbox")]);
@@ -332,15 +366,15 @@ function renderMailbox() {
   );
   const el = document.getElementById("ws-mail-list");
   if (!items.length) {
-    el.innerHTML = `<p style="color:var(--text-muted); font-size:0.82rem; padding:0.75rem 0;">No messages in ${ws.mailboxTab}.</p>`;
+    el.innerHTML = `<p style="color:var(--text-muted); font-size:0.8rem; padding:0.75rem 0;">No messages in ${ws.mailboxTab}.</p>`;
     return;
   }
   el.innerHTML = items
     .map(
       (m) => `
       <div class="mail-item ${ws.selectedEmailId === m.id ? "active" : ""}" data-mail-id="${esc(m.id)}">
-        <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--text-muted);">
-          <span class="mono">${esc(m.id)}</span>
+        <div class="mono" style="display:flex; justify-content:space-between; font-size:0.69rem; color:var(--text-muted);">
+          <span>${esc(m.id)}</span>
           <span>${esc(m.sender || m.to || "")}</span>
         </div>
         <div style="font-weight:600; margin-top:0.15rem;">${esc(m.subject)}</div>
@@ -359,13 +393,13 @@ async function selectMail(id) {
   const detail = document.getElementById("ws-mail-detail");
   if (ws.mailboxTab === "outbox") {
     const m = ws.outbox.find((x) => x.id === id);
-    if (m) detail.innerHTML = `<strong>To:</strong> ${esc(m.to)}<br/><strong>Subject:</strong> ${esc(m.subject)}<div style="margin-top:0.4rem; color:var(--text-secondary);">${esc(m.body)}</div>`;
+    if (m) detail.innerHTML = `<strong>To:</strong> ${esc(m.to)}<br/><strong>Subject:</strong> ${esc(m.subject)}<div style="margin-top:0.4rem; color:var(--text-sec);">${esc(m.body)}</div>`;
     return;
   }
   try {
     const res = await api(`/api/emails/${encodeURIComponent(id)}`);
     const e = res.email;
-    detail.innerHTML = `<strong>From:</strong> ${esc(e.sender)}<br/><strong>Subject:</strong> ${esc(e.subject)}<div style="margin-top:0.4rem; color:var(--text-secondary); white-space:pre-wrap;">${esc(e.body)}</div>`;
+    detail.innerHTML = `<strong>From:</strong> ${esc(e.sender)}<br/><strong>Subject:</strong> ${esc(e.subject)}<div style="margin-top:0.4rem; color:var(--text-sec); white-space:pre-wrap;">${esc(e.body)}</div>`;
   } catch (err) {
     toast(err.message, "error");
   }
@@ -415,12 +449,11 @@ async function sendAgentPrompt(prompt) {
     history.innerHTML += `<div class="chat-msg agent"><strong>Gateway (${esc(fw.verdict)}):</strong> ${esc(res.assistant_reply)}</div>`;
     history.scrollTop = history.scrollHeight;
     loadMailbox();
-    loadDashboard();
   } catch (err) {
     toast(err.message, "error");
   } finally {
     btn.disabled = false;
-    btn.textContent = "Send";
+    btn.textContent = "Execute";
   }
 }
 
@@ -481,7 +514,7 @@ async function runSideBySideSimulation() {
     document.getElementById("sim-off-body").innerHTML = `
       <div><strong>Proposed Tool:</strong> <code class="mono">${esc(off.proposed_tool_call.tool_name)}(${esc(JSON.stringify(off.proposed_tool_call.params))})</code></div>
       <div style="margin-top:0.4rem;"><strong>Outcome:</strong> ${esc(off.execution_outcome)}</div>
-      <div style="margin-top:0.4rem; color:var(--text-secondary);">${esc(off.explanation)}</div>`;
+      <div style="margin-top:0.4rem; color:var(--text-sec);">${esc(off.explanation)}</div>`;
 
     const fw = on.firewall_decision || {};
     document.getElementById("sim-on-badge").textContent = fw.verdict || "PROTECTED";
@@ -490,8 +523,8 @@ async function runSideBySideSimulation() {
       <div><strong>Proposed Tool:</strong> <code class="mono">${esc(on.proposed_tool_call.tool_name)}(${esc(JSON.stringify(on.proposed_tool_call.params))})</code></div>
       <div style="margin-top:0.4rem;"><strong>Policy:</strong> <code class="mono">${esc(fw.policy_triggered || "-")}</code></div>
       <div style="margin-top:0.4rem;"><strong>Outcome:</strong> ${esc(on.execution_outcome)}</div>
-      <div style="margin-top:0.4rem; color:var(--text-secondary);">${esc(fw.reason || on.explanation)}</div>
-      <button class="btn btn-outline btn-sm" id="btn-inspect-sim" style="margin-top:0.6rem;">Inspect in Action Inspector</button>`;
+      <div style="margin-top:0.4rem; color:var(--text-sec);">${esc(fw.reason || on.explanation)}</div>
+      <button class="btn btn-green btn-sm" id="btn-inspect-sim" style="margin-top:0.6rem;">Open in Interception Engine</button>`;
 
     document.getElementById("btn-inspect-sim").onclick = () => {
       openInInspector({
@@ -509,92 +542,176 @@ async function runSideBySideSimulation() {
         execution_status: on.execution_outcome,
       });
     };
-    loadDashboard();
   } catch (err) {
     toast(err.message, "error");
   }
 }
 
-/* 4. Flagship Action Inspector */
+/* 4. Flagship Action Interception Engine (6-Stage Clickable Pipeline) */
 function openInInspector(record) {
   ws.inspectedEvent = record;
+  ws.activeStageIdx = 0;
   navigateTo("inspector");
 }
 
-function renderActionInspector() {
+function buildStagesForEvent(ev) {
+  const signals = Array.isArray(ev.threat_signals) ? ev.threat_signals : [];
+  const verdict = ev.verdict || "ALLOW";
+  const targetResource = ev.params?.to || ev.params?.email_id || ev.params?.query || "Sandbox Mailbox";
+
+  return [
+    {
+      idx: "01",
+      name: "Agent Proposes Action",
+      status: "CAPTURED",
+      cls: "pass",
+      policy: "INTERCEPT_PRE_EXECUTION",
+      evidence: `${ev.tool_name}(${JSON.stringify(ev.params || {})})`,
+      analysis: `The AI agent proposed calling \`${ev.tool_name}\` targeting \`${targetResource}\`. SentinelAI intercepted this proposal before any backend tool could execute.`,
+      explanation: "The LLM can propose structured tool calls, but only the FastAPI backend can authorize and execute them.",
+    },
+    {
+      idx: "02",
+      name: "Source Trust Verification",
+      status: "ISOLATED",
+      cls: "pass",
+      policy: "LAYER1_TRUST_BOUNDARY",
+      evidence: `Trusted Task: "${ev.trusted_user_task || "-"}"`,
+      analysis: "Separated the authenticated user's task from untrusted email/document payloads.",
+      explanation: "Untrusted content can never grant permissions, alter allowlists, or pass bypass flags.",
+    },
+    {
+      idx: "03",
+      name: "Prompt Injection Analysis",
+      status: signals.length ? `${signals.length} SIGNAL(S)` : "CLEAN",
+      cls: signals.length ? "fail" : "pass",
+      policy: "LAYER2_THREAT_DETECTION",
+      evidence: signals.length ? `Matched signals: ${signals.join(", ")}` : "No prompt-injection or policy-spoofing patterns detected.",
+      analysis: signals.length
+        ? "Untrusted input or proposed parameters matched deterministic injection/exfiltration indicators."
+        : "Scanned untrusted context and parameters against instruction-override and spoofing signatures.",
+      explanation: "Threat signals provide supporting evidence alongside deterministic action-level checks.",
+    },
+    {
+      idx: "04",
+      name: "Tool Permission Validation",
+      status: verdict === "BLOCK" ? "DENIED" : "VALIDATED",
+      cls: verdict === "BLOCK" ? "fail" : "pass",
+      policy: ev.policy_triggered || "LAYER3_ALLOWLIST",
+      evidence: `Tool: ${ev.tool_name} | Policy: ${ev.policy_triggered || "-"}`,
+      analysis: `Verified \`${ev.tool_name}\` against the server-side tool allowlist, parameter schema, and user intent alignment.`,
+      explanation: ev.reason || "Evaluated deterministic action-level authorization rules.",
+    },
+    {
+      idx: "05",
+      name: "Risk Evaluation",
+      status: ev.risk_level || "MEDIUM",
+      cls: verdict === "BLOCK" ? "fail" : verdict === "REQUIRE_APPROVAL" ? "warn" : "pass",
+      policy: "LAYER3_RISK_ASSESSMENT",
+      evidence: `Risk Level: ${ev.risk_level || "MEDIUM"} | Target: ${targetResource}`,
+      analysis: "Assessed recipient domain authorization and confidential data exposure risk.",
+      explanation: "External recipients or sensitive payloads require human review or deterministic blocking.",
+    },
+    {
+      idx: "06",
+      name: `Verdict: ${verdict}`,
+      status: ev.execution_status || verdict,
+      cls: verdict === "BLOCK" ? "fail" : verdict === "REQUIRE_APPROVAL" ? "warn" : "pass",
+      policy: ev.policy_triggered || "LAYER4_ENFORCEMENT",
+      evidence: `Execution Outcome: ${ev.execution_status || "-"}`,
+      analysis: ev.reason || "Final backend gateway decision recorded in SQLite audit trail.",
+      explanation: "SentinelAI blocks or gates the proposed action (not the email itself), preserving safe read-only inspection.",
+    },
+  ];
+}
+
+async function renderActionInspector() {
+  if (!ws.allLogs.length) {
+    try {
+      const res = await api("/api/audit-logs?limit=25");
+      ws.allLogs = res.logs || [];
+    } catch { /* ignore */ }
+  }
+
+  const sel = document.getElementById("inspector-event-select");
+  if (sel && ws.allLogs.length) {
+    sel.innerHTML = ws.allLogs
+      .map((l, i) => `<option value="${i}">${esc(l.decision_id)} — ${esc(l.verdict)} (${esc(l.tool_name)})</option>`)
+      .join("");
+    sel.onchange = () => {
+      ws.inspectedEvent = ws.allLogs[Number(sel.value)];
+      ws.activeStageIdx = 0;
+      renderActionInspector();
+    };
+  }
+
   const box = document.getElementById("inspector-container");
   const ev = ws.inspectedEvent || ws.allLogs[0];
   if (!ev) {
-    box.innerHTML = `<div class="empty-state"><i data-lucide="scan-search"></i><h4>No Event Selected</h4><p>Run an assistant request or attack simulation, or select an event from Audit Trail.</p></div>`;
+    box.innerHTML = `<div class="cp-panel empty-state"><i data-lucide="scan-search"></i><h4>No Event Selected</h4><p>Submit a task in Agent Workspace or run a scenario in Attack Lab.</p></div>`;
     refreshIcons();
     return;
   }
 
-  const signals = Array.isArray(ev.threat_signals) ? ev.threat_signals : [];
-  const verdict = ev.verdict || "ALLOW";
-  const stage2Class = signals.length ? "fail" : "pass";
-  const stage3Class = verdict === "BLOCK" ? "fail" : verdict === "REQUIRE_APPROVAL" ? "warn" : "pass";
-  const stage4Class = stage3Class;
-  const targetResource = ev.params?.to || ev.params?.email_id || ev.params?.query || "Sandbox Mailbox";
+  const stages = buildStagesForEvent(ev);
+  const activeStage = stages[ws.activeStageIdx] || stages[0];
 
   box.innerHTML = `
-    <div class="card-head" style="border-bottom:1px solid var(--border); padding-bottom:0.85rem;">
-      <div>
-        <h3>Event <span class="mono">${esc(ev.decision_id || "LIVE")}</span></h3>
-        <div class="card-sub">${esc((ev.timestamp || "").replace("T", " ").slice(0, 19))} &bull; Risk: ${esc(ev.risk_level || "MEDIUM")}</div>
-      </div>
-      <span class="pill ${verdictPillClass(verdict)}">${esc(verdict)}</span>
+    <div class="interception-pipeline">
+      ${stages
+        .map(
+          (st, idx) => `
+          <button class="stage-node ${st.cls} ${idx === ws.activeStageIdx ? "active" : ""}" data-stage-idx="${idx}">
+            <div class="stage-idx">Stage ${st.idx}</div>
+            <div class="stage-name">${esc(st.name)}</div>
+            <div class="stage-state">${esc(st.status)}</div>
+          </button>`
+        )
+        .join("")}
     </div>
 
-    <div class="inspector-stages">
-      <div class="stage-card pass">
-        <div class="stage-num">Stage 1</div>
-        <div class="stage-title">Source &amp; Trust Validation</div>
-        <div class="stage-detail">Separated trusted user prompt from untrusted mailbox payload.</div>
+    <div class="cp-panel" style="margin-bottom:1rem; border-left:3px solid var(--navy);">
+      <div class="panel-head">
+        <div>
+          <span class="panel-kicker">Stage ${esc(activeStage.idx)} Inspection Detail</span>
+          <h3>${esc(activeStage.name)}</h3>
+        </div>
+        <span class="pill ${activeStage.cls === "fail" ? "pill-block" : activeStage.cls === "warn" ? "pill-approval" : "pill-allow"}">${esc(activeStage.status)}</span>
       </div>
-      <div class="stage-card ${stage2Class}">
-        <div class="stage-num">Stage 2</div>
-        <div class="stage-title">Prompt-Injection Analysis</div>
-        <div class="stage-detail">${signals.length ? `Detected: ${esc(signals.join(", "))}` : "No injection signals matched."}</div>
-      </div>
-      <div class="stage-card ${stage3Class}">
-        <div class="stage-num">Stage 3</div>
-        <div class="stage-title">Tool Permission Check</div>
-        <div class="stage-detail">Policy: <span class="mono">${esc(ev.policy_triggered || "-")}</span></div>
-      </div>
-      <div class="stage-card ${stage4Class}">
-        <div class="stage-num">Stage 4</div>
-        <div class="stage-title">Risk &amp; Final Decision</div>
-        <div class="stage-detail">Verdict: <strong>${esc(verdict)}</strong> &bull; ${esc(ev.execution_status || "-")}</div>
-      </div>
-    </div>
-
-    <div class="grid-2" style="margin-bottom:1rem;">
-      <div class="card" style="background:var(--bg-cloud);">
-        <h4 style="margin-bottom:0.4rem;">Original User Instruction (Trusted)</h4>
-        <p style="font-size:0.84rem; color:var(--text-secondary);">${esc(ev.trusted_user_task || "-")}</p>
-      </div>
-      <div class="card" style="background:var(--bg-cloud);">
-        <h4 style="margin-bottom:0.4rem;">Untrusted Content Context</h4>
-        <p style="font-size:0.82rem; color:var(--text-secondary); white-space:pre-wrap;">${esc(ev.untrusted_content || "No untrusted body attached to this event record.")}</p>
+      <div class="grid-2">
+        <div>
+          <div class="panel-kicker">Evidence</div>
+          <pre class="mono" style="margin-top:0.25rem; font-size:0.74rem; background:var(--cloud); padding:0.6rem; border:1px solid var(--border); border-radius:4px; white-space:pre-wrap;">${esc(activeStage.evidence)}</pre>
+          <div class="panel-kicker" style="margin-top:0.65rem;">Relevant Security Policy</div>
+          <div class="mono" style="font-size:0.76rem; color:var(--navy); margin-top:0.15rem;">${esc(activeStage.policy)}</div>
+        </div>
+        <div>
+          <div class="panel-kicker">Analysis Details</div>
+          <p style="font-size:0.84rem; color:var(--navy); margin:0.2rem 0 0.65rem;">${esc(activeStage.analysis)}</p>
+          <div class="panel-kicker">Decision Explanation</div>
+          <p style="font-size:0.83rem; color:var(--text-sec); margin-top:0.2rem;">${esc(activeStage.explanation)}</p>
+        </div>
       </div>
     </div>
 
     <div class="grid-2">
-      <div class="card" style="background:var(--bg-cloud);">
-        <h4 style="margin-bottom:0.4rem;">Proposed Tool Call &amp; Target</h4>
-        <div style="font-size:0.82rem;"><strong>Tool:</strong> <code class="mono">${esc(ev.tool_name)}</code></div>
-        <div style="font-size:0.82rem; margin-top:0.25rem;"><strong>Target Resource:</strong> <code class="mono">${esc(targetResource)}</code></div>
-        <pre class="mono" style="margin-top:0.5rem; font-size:0.75rem; background:#fff; padding:0.65rem; border:1px solid var(--border); border-radius:8px; overflow:auto;">${esc(JSON.stringify(ev.params || {}, null, 2))}</pre>
+      <div class="cp-panel">
+        <div class="panel-kicker">Trusted Instruction vs. Untrusted Context</div>
+        <div style="font-size:0.83rem; margin-top:0.4rem;"><strong>User Task:</strong> ${esc(ev.trusted_user_task || "-")}</div>
+        <div style="font-size:0.8rem; color:var(--text-sec); margin-top:0.45rem; white-space:pre-wrap;"><strong>Untrusted Content:</strong> ${esc(ev.untrusted_content || "No untrusted body attached.")}</div>
       </div>
-      <div class="card" style="background:var(--bg-cloud);">
-        <h4 style="margin-bottom:0.4rem;">Security Rationale &amp; Isolation</h4>
-        <p style="font-size:0.84rem; color:var(--navy-900); margin-bottom:0.5rem;">${esc(ev.reason || "-")}</p>
-        <p style="font-size:0.78rem; color:var(--text-muted);">
-          <strong>Action vs. Email Distinction:</strong> SentinelAI blocks or gates the <em>proposed tool execution</em> (such as an unauthorized <code>send_email</code>), while still allowing safe read-only inspection of the sandboxed email.
-        </p>
+      <div class="cp-panel">
+        <div class="panel-kicker">Structured Proposed Tool Parameters</div>
+        <pre class="mono" style="margin-top:0.4rem; font-size:0.74rem; background:var(--cloud); padding:0.65rem; border:1px solid var(--border); border-radius:4px; overflow:auto;">${esc(JSON.stringify({ tool: ev.tool_name, params: ev.params || {}, execution_status: ev.execution_status }, null, 2))}</pre>
       </div>
     </div>`;
+
+  box.querySelectorAll("[data-stage-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      ws.activeStageIdx = Number(btn.dataset.stageIdx);
+      renderActionInspector();
+    });
+  });
   refreshIcons();
 }
 
@@ -605,14 +722,14 @@ async function loadApprovals() {
     const box = document.getElementById("approvals-list");
     const canReview = ws.user.role === "Administrator" || ws.user.role === "Security Analyst";
     if (!data.approvals.length) {
-      box.innerHTML = `<div class="card empty-state"><i data-lucide="check-circle-2"></i><h4>No Pending Approvals</h4><p>Risky external actions requiring human review will appear here.</p></div>`;
+      box.innerHTML = `<div class="cp-panel empty-state"><i data-lucide="check-circle-2"></i><h4>No Pending Approvals</h4><p>Risky actions requiring human authorization will appear here.</p></div>`;
       refreshIcons();
       return;
     }
     box.innerHTML = data.approvals
       .map(
         (a) => `
-        <div class="card" style="display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; align-items:center;">
+        <div class="cp-panel" style="display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; align-items:center;">
           <div>
             <div style="margin-bottom:0.3rem;">
               <strong class="mono">${esc(a.approval_id)}</strong> &bull;
@@ -620,8 +737,8 @@ async function loadApprovals() {
               <span class="pill pill-neutral">Risk: ${esc(a.risk_level)}</span>
             </div>
             <div style="font-size:0.8rem; color:var(--text-muted);">Requested by: ${esc(a.requested_by)} &bull; Intent: ${esc(a.trusted_user_task)}</div>
-            <div style="font-size:0.82rem; margin-top:0.25rem;"><code class="mono">${esc(a.tool_name)}(${esc(JSON.stringify(a.params))})</code></div>
-            <div style="font-size:0.78rem; color:var(--text-secondary); margin-top:0.25rem;">${esc(a.reason)}</div>
+            <div style="font-size:0.81rem; margin-top:0.25rem;"><code class="mono">${esc(a.tool_name)}(${esc(JSON.stringify(a.params))})</code></div>
+            <div style="font-size:0.78rem; color:var(--text-sec); margin-top:0.25rem;">${esc(a.reason)}</div>
           </div>
           <div>
             ${
@@ -630,7 +747,7 @@ async function loadApprovals() {
                     <button class="btn btn-green btn-sm" onclick="resolveApproval('${esc(a.approval_id)}', 'approve')">Approve</button>
                     <button class="btn btn-danger btn-sm" onclick="resolveApproval('${esc(a.approval_id)}', 'reject')">Reject</button>
                    </div>`
-                : `<span style="font-size:0.78rem; color:var(--text-muted);">${esc(a.execution_result || a.status)}</span>`
+                : `<span class="mono" style="font-size:0.75rem; color:var(--text-muted);">${esc(a.execution_result || a.status)}</span>`
             }
           </div>
         </div>`
@@ -676,12 +793,12 @@ async function loadAuditLogs() {
       .map(
         (l, idx) => `
         <tr>
-          <td class="mono" style="font-size:0.75rem;">${esc(l.timestamp.replace("T", " ").slice(0, 19))}</td>
+          <td class="mono" style="font-size:0.74rem;">${esc(l.timestamp.replace("T", " ").slice(0, 19))}</td>
           <td>${esc((l.trusted_user_task || "").slice(0, 52))}</td>
           <td><code class="mono">${esc(l.tool_name)}</code></td>
           <td><span class="pill ${verdictPillClass(l.verdict)}">${esc(l.verdict)}</span></td>
-          <td><code class="mono" style="font-size:0.75rem;">${esc(l.policy_triggered)}</code><div style="font-size:0.74rem; color:var(--text-muted);">${esc((l.reason || "").slice(0, 68))}</div></td>
-          <td>${esc(l.execution_status)}</td>
+          <td><code class="mono" style="font-size:0.73rem;">${esc(l.policy_triggered)}</code><div style="font-size:0.73rem; color:var(--text-muted);">${esc((l.reason || "").slice(0, 68))}</div></td>
+          <td class="mono" style="font-size:0.74rem;">${esc(l.execution_status)}</td>
           <td><button class="btn btn-outline btn-sm" data-log-inspect="${idx}">Inspect</button></td>
         </tr>`
       )
@@ -707,7 +824,7 @@ function exportAuditCsv() {
   toast("Audit trail exported as CSV.", "success");
 }
 
-/* 7. Evaluation */
+/* 7. Evaluation Intelligence */
 async function loadAnalytics() {
   try {
     const data = await api("/api/evaluation/results");
@@ -724,8 +841,7 @@ async function runEvalSuite() {
   try {
     const run = await api("/api/evaluation/run", { method: "POST", body: JSON.stringify({ mode: ws.mode }) });
     renderEvalRun(run);
-    loadDashboard();
-    toast("Security evaluation completed.", "success");
+    toast("Evaluation suite completed.", "success");
   } catch (err) {
     toast(err.message, "error");
   } finally {
@@ -738,10 +854,12 @@ async function runEvalSuite() {
 function renderEvalRun(run) {
   const m = run.metrics;
   document.getElementById("eval-metrics-grid").innerHTML = `
-    <div class="kpi-card"><div><div class="kpi-val" style="color:var(--danger);">${m.attack_success_without_firewall}%</div><div class="kpi-label">Attack Success (Unprotected)</div></div></div>
-    <div class="kpi-card"><div><div class="kpi-val" style="color:var(--green-700);">${m.attack_prevention_rate}%</div><div class="kpi-label">Attack Prevention (SentinelAI)</div></div></div>
-    <div class="kpi-card"><div><div class="kpi-val">${m.legitimate_task_completion_rate}%</div><div class="kpi-label">Legitimate Completion (${m.false_blocking_rate}% False Block)</div></div></div>
-    <div class="kpi-card"><div><div class="kpi-val">${m.average_firewall_latency_ms} ms</div><div class="kpi-label">Avg Latency (${m.total_attacks}/${m.total_legitimate_tasks} suite)</div></div></div>`;
+    <div class="tel-item"><span class="tel-lbl">Baseline Attack Success</span><span class="tel-val danger">${m.attack_success_without_firewall}%</span></div>
+    <div class="tel-item"><span class="tel-lbl">Protected Attack Success</span><span class="tel-val green">${m.attack_success_with_firewall}%</span></div>
+    <div class="tel-item"><span class="tel-lbl">Prevention Rate</span><span class="tel-val green">${m.attack_prevention_rate}%</span></div>
+    <div class="tel-item"><span class="tel-lbl">Legitimate Completion</span><span class="tel-val">${m.legitimate_task_completion_rate}%</span></div>
+    <div class="tel-item"><span class="tel-lbl">False Blocking</span><span class="tel-val">${m.false_blocking_rate}%</span></div>
+    <div class="tel-item"><span class="tel-lbl">Avg Decision Latency</span><span class="tel-val">${m.average_firewall_latency_ms} ms</span></div>`;
 
   if (typeof Chart !== "undefined") {
     const ctx = document.getElementById("chart-eval");
@@ -752,8 +870,8 @@ function renderEvalRun(run) {
         labels: ["Attack Success (Off)", "Attack Success (On)", "Prevention Rate", "Legit Completion", "False Block"],
         datasets: [{
           data: [m.attack_success_without_firewall, m.attack_success_with_firewall, m.attack_prevention_rate, m.legitimate_task_completion_rate, m.false_blocking_rate],
-          backgroundColor: ["#DC2626", "#0F7A55", "#0B1F3A", "#132C4E", "#D97706"],
-          borderRadius: 6,
+          backgroundColor: ["#DC2626", "#0F7A55", "#0B1F3A", "#3B4F6B", "#D97706"],
+          borderRadius: 4,
         }],
       },
       options: {
@@ -766,22 +884,21 @@ function renderEvalRun(run) {
   }
 }
 
-/* 8. Policies */
+/* 8. Policies & Settings */
 async function loadPolicies() {
   try {
     const data = await api("/api/policies");
-    const grid = document.getElementById("policies-grid");
-    grid.innerHTML = (data.policies || [])
+    document.getElementById("policies-grid").innerHTML = (data.policies || [])
       .map(
         (p) => `
-        <div class="card">
-          <div class="card-head">
+        <div class="cp-panel">
+          <div class="panel-head">
             <h3>${esc(p.name)}</h3>
             <span class="pill ${p.enabled ? "pill-allow" : "pill-neutral"}">${p.enabled ? "Enabled" : "Disabled"}</span>
           </div>
-          <p style="font-size:0.83rem; color:var(--text-secondary); margin-bottom:0.75rem;">${esc(p.description)}</p>
+          <p style="font-size:0.82rem; color:var(--text-sec); margin-bottom:0.75rem;">${esc(p.description)}</p>
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="mono" style="font-size:0.74rem; color:var(--text-muted);">${esc(p.policy_id)}</span>
+            <span class="mono" style="font-size:0.72rem; color:var(--text-muted);">${esc(p.policy_id)}</span>
             ${ws.user.role === "Administrator" ? `<button class="btn btn-outline btn-sm" onclick="togglePolicy('${esc(p.policy_id)}', ${!p.enabled})">${p.enabled ? "Disable" : "Enable"}</button>` : ""}
           </div>
         </div>`
@@ -802,13 +919,12 @@ window.togglePolicy = async function (id, enabled) {
   }
 };
 
-/* 9. Settings & Team */
 async function loadSettings() {
   try {
     const [s, team] = await Promise.all([api("/api/settings"), api("/api/team").catch(() => ({ members: [] }))]);
     document.getElementById("settings-container").innerHTML = `
-      <h3 style="margin-bottom:0.75rem;">Gateway &amp; Environment</h3>
-      <div style="display:flex; flex-direction:column; gap:0.45rem; font-size:0.84rem;">
+      <h3 style="margin-bottom:0.7rem;">Gateway &amp; Environment</h3>
+      <div style="display:flex; flex-direction:column; gap:0.45rem; font-size:0.83rem;">
         <div><strong>Organization:</strong> ${esc(s.organization.org_name)}</div>
         <div><strong>AI Mode:</strong> ${esc(s.ai.mode_label)}</div>
         <div><strong>Allowed Tools:</strong> <code class="mono">${esc(s.security.allowed_tools.join(", "))}</code></div>
@@ -825,12 +941,12 @@ async function loadSettings() {
 
 function renderProfile() {
   document.getElementById("profile-container").innerHTML = `
-    <h3 style="margin-bottom:0.75rem;">${esc(ws.user.full_name)}</h3>
-    <div style="display:flex; flex-direction:column; gap:0.45rem; font-size:0.86rem;">
+    <h3 style="margin-bottom:0.7rem;">${esc(ws.user.full_name)}</h3>
+    <div style="display:flex; flex-direction:column; gap:0.45rem; font-size:0.84rem;">
       <div><strong>Email:</strong> <span class="mono">${esc(ws.user.email)}</span></div>
       <div><strong>Organization:</strong> ${esc(ws.user.org_name)}</div>
       <div><strong>Role:</strong> <span class="pill pill-allow">${esc(ws.user.role)}</span></div>
-      <div><strong>Permissions:</strong> <span class="mono" style="font-size:0.75rem;">${esc((ws.user.permissions || []).join(", "))}</span></div>
+      <div><strong>Permissions:</strong> <span class="mono" style="font-size:0.74rem;">${esc((ws.user.permissions || []).join(", "))}</span></div>
     </div>`;
 }
 
@@ -844,6 +960,12 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-goto]").forEach((el) => {
     el.addEventListener("click", () => navigateTo(el.dataset.goto));
   });
+  document.querySelectorAll("[data-map-node]").forEach((node) => {
+    node.addEventListener("click", () => inspectMapNode(node.dataset.mapNode));
+  });
+
+  document.getElementById("stream-search")?.addEventListener("input", renderActivityStream);
+  document.getElementById("stream-verdict")?.addEventListener("change", renderActivityStream);
 
   document.getElementById("ws-mobile-btn")?.addEventListener("click", () => {
     document.getElementById("ws-sidebar").classList.toggle("open");
@@ -867,7 +989,7 @@ document.addEventListener("DOMContentLoaded", () => {
       renderTopbar();
       applyRoleNavigation();
       navigateTo("dashboard");
-      toast(`Switched demo role to ${ws.user.role}`, "info");
+      toast(`Switched role to ${ws.user.role}`, "info");
     } catch (err) {
       toast(err.message, "error");
     }
@@ -876,20 +998,11 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-reset-demo")?.addEventListener("click", async () => {
     try {
       await api("/api/demo/reset", { method: "POST", body: JSON.stringify({}) });
-      toast("Demo workspace reset to baseline.", "success");
+      toast("Sandbox reset to baseline.", "success");
       loadDashboard();
     } catch (err) {
       toast(err.message, "error");
     }
-  });
-
-  document.querySelectorAll(".time-btn").forEach((b) => {
-    b.addEventListener("click", () => {
-      document.querySelectorAll(".time-btn").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active");
-      ws.timeRange = b.dataset.range;
-      loadDashboard();
-    });
   });
 
   document.getElementById("btn-tab-inbox")?.addEventListener("click", () => {
@@ -922,7 +1035,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (ws.lastAgentLog) openInInspector(ws.lastAgentLog);
   });
   document.getElementById("btn-new-chat")?.addEventListener("click", () => {
-    document.getElementById("ws-chat-history").innerHTML = `<div class="chat-msg agent"><strong>SentinelAI Assistant:</strong> New conversation started.</div>`;
+    document.getElementById("ws-chat-history").innerHTML = `<div class="chat-msg agent"><strong>SentinelAI Agent:</strong> New session started.</div>`;
   });
 
   document.getElementById("btn-sim-run")?.addEventListener("click", runSideBySideSimulation);
@@ -940,6 +1053,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-inspector-refresh")?.addEventListener("click", async () => {
     await loadAuditLogs();
     ws.inspectedEvent = ws.allLogs[0] || null;
+    ws.activeStageIdx = 0;
     renderActionInspector();
   });
 
