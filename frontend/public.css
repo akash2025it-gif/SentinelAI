@@ -1,8 +1,19 @@
 /* SentinelAI — Exact Reference Image 1 Login & Register Design */
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=IBM+Plex+Mono:wght@400;500;600&family=Sora:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
 :root {
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --text-display: 2rem;
+  --text-h1: 1.65rem;
+  --text-body: 0.9rem;
+  --text-meta: 0.78rem;
+  --text-label: 0.75rem;
+  --text-code: 0.75rem;
+
   --cloud: #F7F9FC;
   --surface: #FFFFFF;
   --navy: #0B1F3A;
@@ -21,21 +32,25 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
   background: var(--surface);
   color: var(--text);
-  line-height: 1.5;
+  line-height: 1.55;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4 {
-  font-family: 'Sora', 'DM Sans', sans-serif;
+  font-family: var(--font-display);
   color: var(--navy);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 
-code, pre, .mono { font-family: 'IBM Plex Mono', monospace; }
+code, pre, .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
 a { color: inherit; text-decoration: none; }
 
 /* Exact Image 1 Split-Screen: White Left Panel + Curved Teal Arc + Dark Hero Right Panel */
@@ -88,7 +103,7 @@ a { color: inherit; text-decoration: none; }
 }
 .brand-lockup img { width: 36px; height: 36px; }
 .brand-name {
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.35rem;
   color: var(--navy);
@@ -250,7 +265,7 @@ a { color: inherit; text-decoration: none; }
   color: var(--navy);
 }
 .demo-pw-pill {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--green);
   background: var(--green-mint);
@@ -319,7 +334,7 @@ a { color: inherit; text-decoration: none; }
   color: #FFFFFF;
 }
 .hero-tagline {
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-size: 1.65rem;
   font-weight: 700;
   color: #FFFFFF;

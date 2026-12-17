@@ -1,8 +1,21 @@
-/* SentinelAI — Exact Reference Image 2 Dark Navy Security Console + Crisp Light Posture/KPI Cards */
+/* SentinelAI — Global Typography System & Security Console
+   Display: Plus Jakarta Sans | Interface: Inter | Technical: JetBrains Mono */
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=IBM+Plex+Mono:wght@400;500;600&family=Sora:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
 :root {
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --text-display: 2.05rem;
+  --text-h1: 1.38rem;
+  --text-h2: 1.02rem;
+  --text-body: 0.875rem;
+  --text-meta: 0.78rem;
+  --text-label: 0.72rem;
+  --text-code: 0.76rem;
+
   --bg-deep: #040D1A;
   --bg-navy: #0B1F3A;
   --bg-panel: #09182E;
@@ -26,16 +39,21 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
   background: radial-gradient(circle at 80% 0%, #0F2D4A 0%, var(--bg-deep) 55%);
   color: var(--text-light);
-  line-height: 1.5;
+  line-height: 1.55;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, h4 { font-family: 'Sora', 'DM Sans', sans-serif; letter-spacing: -0.02em; }
-code, pre, .mono { font-family: 'IBM Plex Mono', monospace; }
+h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.02em; }
+code, pre, .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
 
 .ws-shell { display: flex; min-height: 100vh; }
 
@@ -59,7 +77,7 @@ code, pre, .mono { font-family: 'IBM Plex Mono', monospace; }
   margin-bottom: 0.5rem;
 }
 .ws-brand img { width: 32px; height: 32px; }
-.ws-brand-title { font-family: 'Sora', sans-serif; font-weight: 700; font-size: 1.05rem; color: #FFFFFF; line-height: 1.1; }
+.ws-brand-title { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: #FFFFFF; line-height: 1.1; }
 .ws-brand-sub { font-size: 0.68rem; color: var(--text-muted); }
 
 .ws-nav {
@@ -168,7 +186,7 @@ code, pre, .mono { font-family: 'IBM Plex Mono', monospace; }
 .env-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green-bright); }
 
 .mode-pill-top {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.7rem;
   color: #CBD5E1;
   background: rgba(255, 255, 255, 0.06);
@@ -335,7 +353,14 @@ code, pre, .mono { font-family: 'IBM Plex Mono', monospace; }
   flex-shrink: 0;
 }
 .kpi-icon-circle.green { background: #D1FAE5; color: var(--green); }
-.kpi-num { font-family: 'Sora', sans-serif; font-size: 1.45rem; font-weight: 800; color: var(--text-dark); line-height: 1.1; }
+.kpi-num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.48rem;
+  font-weight: 800;
+  color: var(--text-dark);
+  line-height: 1.1;
+}
 .kpi-lbl { font-size: 0.74rem; color: #475569; }
 .kpi-delta { font-size: 0.74rem; font-weight: 700; color: var(--green); }
 
@@ -399,7 +424,13 @@ code, pre, .mono { font-family: 'IBM Plex Mono', monospace; }
   justify-content: center;
   pointer-events: none;
 }
-.donut-pct { font-family: 'Sora', sans-serif; font-size: 1.55rem; font-weight: 800; color: var(--text-dark); }
+.donut-pct {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--text-dark);
+}
 .donut-lbl { font-size: 0.68rem; color: #64748B; }
 
 /* Gateway Status Card */
@@ -511,12 +542,14 @@ select option { color: var(--text-dark); background: #FFFFFF; }
 .pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.16rem 0.52rem;
+  padding: 0.2rem 0.56rem;
   border-radius: 5px;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.68rem;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
   font-weight: 600;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 .pill-allow { background: var(--green-soft); color: #6EE7B7; }
 .pill-block { background: var(--danger-soft); color: #FCA5A5; }
@@ -525,9 +558,29 @@ select option { color: var(--text-dark); background: #FFFFFF; }
 
 /* Tables, Mail, Chat, Inspector */
 .table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 0.81rem; color: #E2E8F0; }
-th, td { padding: 0.6rem 0.72rem; border-bottom: 1px solid var(--bg-panel-border); text-align: left; vertical-align: top; }
-th { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; text-transform: uppercase; color: var(--text-muted); background: rgba(4, 13, 26, 0.5); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+  font-variant-numeric: tabular-nums;
+  color: #E2E8F0;
+}
+th, td {
+  padding: 0.7rem 0.82rem;
+  border-bottom: 1px solid var(--bg-panel-border);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.45;
+}
+th {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: rgba(4, 13, 26, 0.55);
+  white-space: nowrap;
+}
 
 .mail-list { max-height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem; }
 .mail-item {
@@ -559,9 +612,9 @@ th { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; text-transform
 .stage-node.fail { border-top-color: var(--danger); }
 .stage-node.warn { border-top-color: var(--warning); }
 .stage-node.active { border-color: var(--green-bright); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25); }
-.stage-idx { font-family: 'IBM Plex Mono', monospace; font-size: 0.64rem; color: var(--text-muted); }
-.stage-name { font-size: 0.8rem; font-weight: 700; margin: 0.2rem 0; }
-.stage-state { font-family: 'IBM Plex Mono', monospace; font-size: 0.67rem; color: #CBD5E1; }
+.stage-idx { font-family: var(--font-mono); font-size: 0.66rem; color: var(--text-muted); }
+.stage-name { font-size: 0.82rem; font-weight: 700; margin: 0.2rem 0; }
+.stage-state { font-family: var(--font-mono); font-size: 0.68rem; color: #CBD5E1; }
 
 .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem 1rem; color: var(--text-muted); gap: 0.35rem; }
 
@@ -574,7 +627,7 @@ th { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; text-transform
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--text-muted);
 }
