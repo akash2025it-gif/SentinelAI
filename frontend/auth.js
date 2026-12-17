@@ -32,6 +32,21 @@ document.addEventListener("DOMContentLoaded", () => {
     mobileBtn.addEventListener("click", () => navLinks.classList.toggle("open"));
   }
 
+  // Copy demo password button
+  const copyBtn = document.getElementById("btn-copy-demo-pw");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async () => {
+      const pwText = document.getElementById("demo-pw-text")?.textContent || "NexoraDemo#2026";
+      try {
+        await navigator.clipboard.writeText(pwText);
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => { copyBtn.textContent = "Copy"; }, 1800);
+      } catch {
+        copyBtn.textContent = "NexoraDemo#2026";
+      }
+    });
+  }
+
   // Demo login buttons (authenticate via /api/auth/login with synthetic demo credentials)
   document.querySelectorAll("[data-demo-login]").forEach((btn) => {
     btn.addEventListener("click", async () => {
