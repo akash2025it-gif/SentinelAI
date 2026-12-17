@@ -5,56 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sign In — SentinelAI</title>
   <link rel="stylesheet" href="/public.css" />
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
   <script src="/auth.js" defer></script>
 </head>
 <body>
-  <div class="auth-shell">
-    <aside class="auth-left">
-      <div>
-        <a href="/" class="brand-link" style="color:#FFFFFF; margin-bottom:2rem;">
-          <img src="/assets/sentinel-logo.svg" alt="SentinelAI Logo" />
-          <span>SentinelAI</span>
-        </a>
-        <h2>Trust the Agent.<br />Verify the Action.</h2>
-        <p>Enterprise AI Agent Security Firewall. Protect autonomous workflows against indirect prompt injection, unauthorized tool execution, and data exfiltration.</p>
+  <div class="editorial-shell">
+    <header class="ed-topbar">
+      <a href="/" class="brand-link">
+        <img src="/assets/sentinel-logo.svg" alt="SentinelAI Logo" />
+        <span>SentinelAI</span>
+      </a>
+      <a href="/register" class="pill-cta">Create Workspace &#8599;</a>
+    </header>
 
-        <!-- Lightweight Animated Cybersecurity Architecture SVG -->
-        <svg viewBox="0 0 380 150" fill="none" style="width:100%; max-width:360px; margin-top:1.75rem;" aria-label="SentinelAI Firewall Architecture Animation">
-          <rect x="6" y="42" width="92" height="52" rx="10" fill="#1E293B" stroke="#475569" stroke-width="1.5"/>
-          <text x="52" y="66" text-anchor="middle" fill="#F8FAFC" font-size="11" font-family="Inter, sans-serif" font-weight="600">AI Agent</text>
-          <text x="52" y="82" text-anchor="middle" fill="#94A3B8" font-size="9" font-family="JetBrains Mono, monospace">Proposes Tool</text>
+    <main class="ed-main">
+      <section class="ed-hero">
+        <div class="ed-title-wrap">
+          <div class="floating-orb">Trust<br/>Verify</div>
+          <h1 class="ed-headline">
+            Security<br />
+            Beyond<br />
+            Prompting.
+          </h1>
+        </div>
 
-          <path d="M98 68H136" stroke="#6366F1" stroke-width="2" class="svg-flow"/>
+        <div class="ed-emboss-card">
+          <p class="ed-sub">
+            <strong>Action-level firewall</strong>, prompt-injection defense, and human-in-the-loop governance in a single, enterprise-grade environment.
+          </p>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.85rem;">
+            <span class="ed-pill-link" style="background:#EEF2FF; border-color:#C7D2FE;">4-Layer Gateway</span>
+            <span class="ed-pill-link" style="background:#EEF2FF; border-color:#C7D2FE;">RBAC + Org Isolation</span>
+            <span class="ed-pill-link" style="background:#EEF2FF; border-color:#C7D2FE;">SQLite Audit Trail</span>
+          </div>
+        </div>
+      </section>
 
-          <rect x="132" y="24" width="116" height="88" rx="12" fill="rgba(79,70,229,0.16)" stroke="#6366F1" stroke-width="1.5" class="svg-pulse"/>
-          <rect x="138" y="30" width="104" height="76" rx="10" fill="#1E293B" stroke="#6366F1" stroke-width="1.5"/>
-          <text x="190" y="60" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">SentinelAI</text>
-          <text x="190" y="76" text-anchor="middle" fill="#A5B4FC" font-size="9.5" font-family="JetBrains Mono, monospace">4-Layer Firewall</text>
-          <text x="190" y="92" text-anchor="middle" fill="#4ADE80" font-size="8.5" font-family="JetBrains Mono, monospace">ALLOW | BLOCK | HITL</text>
-
-          <path d="M248 68H284" stroke="#22C55E" stroke-width="2" class="svg-flow"/>
-
-          <rect x="284" y="42" width="90" height="52" rx="10" fill="#1E293B" stroke="#22C55E" stroke-width="1.5"/>
-          <text x="329" y="66" text-anchor="middle" fill="#F8FAFC" font-size="11" font-family="Inter, sans-serif" font-weight="600">Verified</text>
-          <text x="329" y="82" text-anchor="middle" fill="#4ADE80" font-size="9" font-family="JetBrains Mono, monospace">Sandbox Tools</text>
-        </svg>
-
-        <ul class="auth-benefits">
-          <li>&#10003; Independent deterministic policy enforcement outside the LLM</li>
-          <li>&#10003; Server-enforced RBAC, CSRF protection &amp; organization isolation</li>
-          <li>&#10003; Complete audit trail &amp; side-by-side Attack Simulation Lab</li>
-        </ul>
-      </div>
-      <div style="font-size:0.8rem; color:#64748B;">
-        Team CryoNex &bull; HackNorth: Polar Edition &bull; VIT Chennai
-      </div>
-    </aside>
-
-    <main class="auth-right">
-      <div class="auth-card">
+      <section class="auth-card">
         <h1>Welcome Back</h1>
-        <p class="sub">Sign in to access your SentinelAI Security Command Center.</p>
+        <p class="sub">Sign in to open the SentinelAI Security Dashboard.</p>
 
         <div id="auth-error" class="alert-box alert-error" role="alert"></div>
 
@@ -70,34 +58,38 @@
               <button type="button" class="toggle-pw" data-toggle-pw="login-password">Show</button>
             </div>
           </div>
-          <button type="submit" id="btn-signin" class="btn btn-primary" style="width:100%; margin-top:0.5rem;">Sign In</button>
+          <button type="submit" id="btn-signin" class="btn btn-primary" style="width:100%; margin-top:0.35rem;">Sign In</button>
         </form>
 
-        <!-- Clearly Labelled Synthetic Demo Credentials -->
         <div class="demo-creds-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
-            <strong style="font-size:0.82rem; color:#0F172A;">Synthetic Demo Credentials (Nexora Technologies)</strong>
-            <span class="mono" style="font-size:0.72rem; color:#4F46E5;">Pw: NexoraDemo#2026</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+            <strong style="font-size:0.78rem; color:#0F172A;">Demo Accounts (Nexora Technologies)</strong>
+            <span class="mono" style="font-size:0.7rem; color:#4F46E5;">NexoraDemo#2026</span>
           </div>
           <div class="demo-cred-row">
-            <div><strong>Alex Morgan</strong> <span style="color:#64748B;">(Admin)</span><br/><span class="mono" style="font-size:0.74rem; color:#64748B;">alex.morgan@example.com</span></div>
-            <button type="button" class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.75rem;" data-demo-login="alex.morgan@example.com">Use &amp; Sign In</button>
+            <div><strong>Alex Morgan</strong> <span style="color:#64748B;">(Admin)</span><br/><span class="mono" style="font-size:0.72rem; color:#64748B;">alex.morgan@example.com</span></div>
+            <button type="button" class="btn btn-outline" style="padding:0.24rem 0.6rem; font-size:0.74rem;" data-demo-login="alex.morgan@example.com">Sign In</button>
           </div>
           <div class="demo-cred-row">
-            <div><strong>Sarah Chen</strong> <span style="color:#64748B;">(Analyst)</span><br/><span class="mono" style="font-size:0.74rem; color:#64748B;">sarah.chen@example.com</span></div>
-            <button type="button" class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.75rem;" data-demo-login="sarah.chen@example.com">Use &amp; Sign In</button>
+            <div><strong>Sarah Chen</strong> <span style="color:#64748B;">(Analyst)</span><br/><span class="mono" style="font-size:0.72rem; color:#64748B;">sarah.chen@example.com</span></div>
+            <button type="button" class="btn btn-outline" style="padding:0.24rem 0.6rem; font-size:0.74rem;" data-demo-login="sarah.chen@example.com">Sign In</button>
           </div>
           <div class="demo-cred-row">
-            <div><strong>James Wilson</strong> <span style="color:#64748B;">(Employee)</span><br/><span class="mono" style="font-size:0.74rem; color:#64748B;">james.wilson@example.com</span></div>
-            <button type="button" class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.75rem;" data-demo-login="james.wilson@example.com">Use &amp; Sign In</button>
+            <div><strong>James Wilson</strong> <span style="color:#64748B;">(Employee)</span><br/><span class="mono" style="font-size:0.72rem; color:#64748B;">james.wilson@example.com</span></div>
+            <button type="button" class="btn btn-outline" style="padding:0.24rem 0.6rem; font-size:0.74rem;" data-demo-login="james.wilson@example.com">Sign In</button>
           </div>
         </div>
-
-        <p style="text-align:center; margin-top:1.25rem; font-size:0.88rem; color:var(--pub-text);">
-          Need a new organization? <a href="/register" style="color:var(--pub-brand); font-weight:600;">Create Workspace</a>
-        </p>
-      </div>
+      </section>
     </main>
+
+    <footer class="ed-footer">
+      <span>Team CryoNex &bull; HackNorth: Polar Edition, VIT Chennai</span>
+      <div class="ed-pills">
+        <a href="/docs/product" class="ed-pill-link">Docs</a>
+        <a href="/about" class="ed-pill-link">About</a>
+        <a href="/docs" target="_blank" rel="noopener" class="ed-pill-link">API</a>
+      </div>
+    </footer>
   </div>
 </body>
 </html>

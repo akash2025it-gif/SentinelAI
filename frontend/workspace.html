@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SentinelAI — Enterprise Security Workspace</title>
+  <title>SentinelAI — Security Command Center</title>
   <link rel="stylesheet" href="/workspace.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
@@ -11,303 +11,259 @@
 </head>
 <body>
   <div class="ws-shell">
-    <!-- Collapsible Enterprise Sidebar -->
+    <!-- Icon-Rail Dark Indigo Sidebar (Reference Image 1) -->
     <aside class="ws-sidebar" id="ws-sidebar">
       <div class="ws-brand">
-        <div class="brand-left">
-          <img src="/assets/sentinel-logo.svg" alt="SentinelAI Logo" />
-          <div class="brand-text">
-            <div class="ws-brand-title">SentinelAI</div>
-            <div class="ws-brand-sub">Agent Firewall</div>
-          </div>
-        </div>
-        <button class="collapse-btn" id="btn-collapse-sidebar" title="Collapse Sidebar" aria-label="Collapse Sidebar">
-          <i data-lucide="panel-left-close"></i>
-        </button>
-      </div>
-
-      <div class="ws-org-mini" id="sidebar-org-mini">
-        <span id="sidebar-org-name" style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Workspace</span>
-        <span class="pill pill-accent" id="sidebar-role-pill" style="padding:0.1rem 0.45rem; font-size:0.66rem;">Role</span>
+        <img src="/assets/sentinel-logo.svg" alt="SentinelAI Logo" />
       </div>
 
       <nav class="ws-nav" aria-label="Workspace Navigation">
-        <div class="nav-group-label">Workspace</div>
         <button class="nav-btn" data-page="dashboard" data-perm="dashboard">
-          <i data-lucide="layout-dashboard"></i><span class="nav-label">Overview</span>
+          <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
         </button>
         <button class="nav-btn" data-page="assistant" data-perm="assistant">
-          <i data-lucide="mail"></i><span class="nav-label">AI Email Assistant</span>
+          <i data-lucide="mail"></i><span>Assistant</span>
         </button>
         <button class="nav-btn" data-page="agents" data-perm="agents">
-          <i data-lucide="bot"></i><span class="nav-label">AI Agents</span>
-        </button>
-
-        <div class="nav-group-label">Security</div>
-        <button class="nav-btn" data-page="policies" data-perm="policies">
-          <i data-lucide="shield-check"></i><span class="nav-label">Security Policies</span>
+          <i data-lucide="bot"></i><span>Agents</span>
         </button>
         <button class="nav-btn" data-page="simulation" data-perm="simulation">
-          <i data-lucide="swords"></i><span class="nav-label">Attack Simulation</span>
+          <i data-lucide="swords"></i><span>Simulate</span>
+        </button>
+        <button class="nav-btn" data-page="policies" data-perm="policies">
+          <i data-lucide="shield-check"></i><span>Policies</span>
         </button>
         <button class="nav-btn" data-page="approvals" data-perm="approvals">
-          <i data-lucide="check-circle-2"></i><span class="nav-label">Approval Center</span>
-          <span class="pill pill-approval pill-count" id="nav-pending-count">0</span>
+          <i data-lucide="check-circle-2"></i><span>Approvals</span>
+          <span class="nav-dot-badge" id="nav-pending-count">0</span>
         </button>
         <button class="nav-btn" data-page="logs" data-perm="logs">
-          <i data-lucide="scroll-text"></i><span class="nav-label">Audit Logs</span>
+          <i data-lucide="scroll-text"></i><span>Logs</span>
         </button>
-
-        <div class="nav-group-label" data-group="insights">Insights</div>
         <button class="nav-btn" data-page="analytics" data-perm="analytics">
-          <i data-lucide="bar-chart-3"></i><span class="nav-label">Analytics &amp; Eval</span>
+          <i data-lucide="bar-chart-3"></i><span>Analytics</span>
         </button>
-
-        <div class="nav-group-label" data-group="admin">Administration</div>
         <button class="nav-btn" data-page="team" data-perm="team">
-          <i data-lucide="users"></i><span class="nav-label">Team Management</span>
-        </button>
-        <button class="nav-btn" data-page="settings" data-perm="settings">
-          <i data-lucide="settings"></i><span class="nav-label">Settings</span>
-        </button>
-
-        <div class="nav-group-label">Account</div>
-        <button class="nav-btn" data-page="profile" data-perm="profile">
-          <i data-lucide="user"></i><span class="nav-label">User Profile</span>
+          <i data-lucide="users"></i><span>Team</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
-        <div class="sidebar-user">
-          <div class="user-avatar" id="sidebar-avatar">SC</div>
-          <div class="user-meta">
-            <div class="user-name" id="sidebar-user-name">User</div>
-            <div class="user-role" id="sidebar-user-role">Role</div>
-          </div>
-          <button class="collapse-btn" id="btn-sidebar-logout" title="Log Out" aria-label="Log Out">
-            <i data-lucide="log-out"></i>
-          </button>
-        </div>
+        <button class="nav-btn" data-page="settings" data-perm="settings">
+          <i data-lucide="settings"></i><span>Settings</span>
+        </button>
+        <button class="nav-btn" id="btn-sidebar-logout" title="Log Out">
+          <i data-lucide="log-out"></i><span>Logout</span>
+        </button>
       </div>
     </aside>
 
     <!-- Main Workspace -->
     <div class="ws-main">
+      <!-- Clean White Top Header (Reference Image 1) -->
       <header class="ws-topbar">
         <div class="topbar-left">
-          <button class="mobile-menu-btn" id="ws-mobile-btn" aria-label="Toggle Sidebar"><i data-lucide="menu"></i></button>
-          <div>
-            <div class="breadcrumb" id="ws-breadcrumb">Workspace / Overview</div>
-            <div class="topbar-title" id="ws-page-title">Security Overview</div>
+          <button class="mobile-menu-btn" id="ws-mobile-btn" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
+          <div class="breadcrumb">
+            <i data-lucide="home" style="width:14px;height:14px;"></i>
+            <span>SentinelAI</span> / <span id="ws-breadcrumb">Dashboard</span> / <strong id="ws-page-title">Operational</strong>
           </div>
         </div>
 
         <div class="topbar-right">
-          <span class="pill pill-neutral" id="ws-org-pill">Workspace</span>
-          <select id="demo-role-switcher" style="width:auto; display:none; padding:0.26rem 0.55rem; font-size:0.76rem;" aria-label="Demo Role Switcher">
-            <option value="Administrator">Demo: Administrator</option>
-            <option value="Security Analyst">Demo: Security Analyst</option>
-            <option value="Employee">Demo: Employee</option>
+          <span class="platform-pill" id="ws-org-pill">Nexora Technologies</span>
+          <select id="demo-role-switcher" style="width:auto; display:none; padding:0.26rem 0.55rem; font-size:0.75rem;" aria-label="Demo Role Switcher">
+            <option value="Administrator">Role: Administrator</option>
+            <option value="Security Analyst">Role: Security Analyst</option>
+            <option value="Employee">Role: Employee</option>
           </select>
-          <button class="btn btn-outline btn-sm" id="btn-reset-demo" style="display:none;" title="Reset Synthetic Demo Workspace">
-            <i data-lucide="rotate-ccw"></i> Reset Demo
-          </button>
-          <span class="pill pill-allow" id="ws-fw-pill"><span class="status-dot dot-green"></span> Firewall Active</span>
-          <span class="pill pill-accent" id="ws-mode-pill"><span class="status-dot dot-indigo"></span> Offline Simulation Mode</span>
+          <button class="btn btn-outline btn-sm" id="btn-reset-demo" style="display:none;"><i data-lucide="rotate-ccw"></i> Reset</button>
+          <span class="pill pill-allow" id="ws-fw-pill">Firewall Active</span>
+          <span class="pill pill-accent" id="ws-mode-pill">Offline Simulation</span>
 
           <div class="profile-menu-wrap">
-            <button class="btn btn-outline btn-sm" id="ws-user-chip">
-              <i data-lucide="user-circle"></i>
-              <span id="ws-user-chip-name">Profile</span>
-              <i data-lucide="chevron-down"></i>
-            </button>
+            <div class="avatar-circle" id="ws-user-chip" title="Account Menu">AM</div>
             <div class="profile-dropdown" id="profile-dropdown">
-              <button class="dropdown-item" data-goto="profile"><i data-lucide="user"></i> User Profile</button>
+              <div style="padding:0.4rem 0.65rem; border-bottom:1px solid var(--ws-border); font-size:0.75rem;">
+                <strong id="ws-user-chip-name">User</strong><br/>
+                <span id="sidebar-user-role" style="color:var(--ws-muted);">Role</span>
+              </div>
+              <button class="dropdown-item" data-goto="profile"><i data-lucide="user"></i> Profile</button>
               <button class="dropdown-item" data-goto="settings"><i data-lucide="settings"></i> Settings</button>
-              <button class="dropdown-item" id="btn-dropdown-logout" style="color:#F87171;"><i data-lucide="log-out"></i> Log Out</button>
+              <button class="dropdown-item" id="btn-dropdown-logout" style="color:#EF4444;"><i data-lucide="log-out"></i> Log Out</button>
             </div>
           </div>
         </div>
       </header>
 
+      <!-- Sub-Navigation Tabs Bar (Reference Image 1) -->
+      <div class="subnav-strip" id="subnav-strip">
+        <div class="subnav-tabs">
+          <button class="subnav-tab active" data-page-tab="dashboard">Operational</button>
+          <button class="subnav-tab" data-page-tab="simulation">Attack Lab</button>
+          <button class="subnav-tab" data-page-tab="analytics">Evaluation</button>
+        </div>
+        <div style="display:flex; gap:0.5rem; padding:0.4rem 0;">
+          <button class="btn btn-outline btn-sm" id="btn-dash-run-eval"><i data-lucide="play"></i> Run Evaluation</button>
+        </div>
+      </div>
+
       <main class="ws-content">
-        <!-- 1. OVERVIEW DASHBOARD -->
+        <!-- 1. SECURITY COMMAND CENTER (Reference Image 1) -->
         <section id="view-dashboard" class="page-view">
-          <div class="section-header-bar">
-            <div>
-              <h2>Security Command Center</h2>
-              <p>Monitor and secure every action your AI agent takes.</p>
-            </div>
-            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-              <button class="btn btn-outline btn-sm" data-goto="assistant"><i data-lucide="mail"></i> Open AI Assistant</button>
-              <button class="btn btn-outline btn-sm" data-goto="simulation"><i data-lucide="swords"></i> Run Attack Simulation</button>
-              <button class="btn btn-outline btn-sm" data-goto="approvals"><i data-lucide="check-circle-2"></i> Review Approvals</button>
-              <button class="btn btn-primary btn-sm" id="btn-dash-run-eval"><i data-lucide="play"></i> Run Security Evaluation</button>
+          <div class="dash-title-row">
+            <h2>Agent Security Dashboard</h2>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" data-goto="assistant"><i data-lucide="mail"></i> AI Assistant</button>
+              <button class="btn btn-outline btn-sm" data-goto="approvals"><i data-lucide="check-circle-2"></i> Approvals</button>
             </div>
           </div>
 
-          <!-- Subtle Animated Security Architecture Strip -->
-          <div class="arch-strip">
-            <div>
-              <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--ws-muted); font-weight:700;">Active Protection Architecture</div>
-              <div style="font-size:0.9rem; font-weight:600; color:var(--ws-text);">Every proposed tool call is independently verified before execution</div>
+          <!-- 5-Column Left-Accented KPI Strip -->
+          <div class="kpi-strip-5">
+            <div class="kpi-accent-card">
+              <div class="kpi-bar bar-indigo"></div>
+              <div>
+                <div class="kpi-label">Total agent actions</div>
+                <div class="kpi-val" id="dash-total">0</div>
+              </div>
             </div>
-            <svg viewBox="0 0 430 48" fill="none" style="width:100%; max-width:430px; height:48px;" aria-label="AI Agent to SentinelAI Firewall to Verified Tools">
-              <rect x="2" y="6" width="108" height="36" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-              <text x="56" y="28" text-anchor="middle" fill="#0F172A" font-size="11" font-family="Inter, sans-serif" font-weight="600">AI Agent</text>
-              <path d="M110 24H148" stroke="#4F46E5" stroke-width="2" class="arch-flow-line"/>
-              <rect x="148" y="4" width="134" height="40" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.5"/>
-              <text x="215" y="22" text-anchor="middle" fill="#3730A3" font-size="11" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">SentinelAI Firewall</text>
-              <text x="215" y="36" text-anchor="middle" fill="#4F46E5" font-size="8.5" font-family="JetBrains Mono, monospace">ALLOW | BLOCK | HITL</text>
-              <path d="M282 24H318" stroke="#22C55E" stroke-width="2" class="arch-flow-line"/>
-              <rect x="318" y="6" width="110" height="36" rx="8" fill="#DCFCE7" stroke="#22C55E"/>
-              <text x="373" y="28" text-anchor="middle" fill="#166534" font-size="11" font-family="Inter, sans-serif" font-weight="600">Verified Tools</text>
-            </svg>
+            <div class="kpi-accent-card">
+              <div class="kpi-bar bar-green"></div>
+              <div>
+                <div class="kpi-label">Allowed actions</div>
+                <div class="kpi-val" id="dash-allowed">0</div>
+              </div>
+            </div>
+            <div class="kpi-accent-card">
+              <div class="kpi-bar bar-red"></div>
+              <div>
+                <div class="kpi-label">Blocked threats</div>
+                <div class="kpi-val" id="dash-blocked">0</div>
+              </div>
+            </div>
+            <div class="kpi-accent-card">
+              <div class="kpi-bar bar-amber"></div>
+              <div>
+                <div class="kpi-label">Pending approvals</div>
+                <div class="kpi-val" id="dash-pending">0</div>
+              </div>
+            </div>
+            <div class="kpi-accent-card">
+              <div class="kpi-bar bar-blue"></div>
+              <div>
+                <div class="kpi-label">Prevention / Latency</div>
+                <div class="kpi-val" id="dash-apr-mini">Pending</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2-Column Charts Row -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Allowed vs. Blocked Actions</h3>
+                  <div class="card-sub">Tool calls evaluated by the 4-layer gateway</div>
+                </div>
+                <span class="pill pill-accent" id="dash-latency">0 ms avg</span>
+              </div>
+              <div id="dash-empty-verdict" class="empty-state" style="display:none;">
+                <i data-lucide="bar-chart-2"></i>
+                <h4>No activity recorded yet</h4>
+                <p>Run a task or evaluation to populate live charts.</p>
+              </div>
+              <div class="chart-box" id="dash-verdict-wrap"><canvas id="dashVerdictChart"></canvas></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Firewall Activity &amp; Evaluation</h3>
+                  <div class="card-sub">Benchmark prevention vs. legitimate completion</div>
+                </div>
+                <span class="pill pill-allow" id="dash-legit">Pending</span>
+              </div>
+              <div id="dash-empty-tools" class="empty-state" style="display:none;">
+                <i data-lucide="activity"></i>
+                <h4>Evaluation pending</h4>
+                <p>Click Run Evaluation to measure suite results.</p>
+              </div>
+              <div class="chart-box" id="dash-tool-wrap"><canvas id="dashToolChart"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Concentric Radar Graphic + Horizontal Policy Breakdown Bars (Reference Image 1) -->
+          <div class="grid-bottom">
+            <div class="card radar-box">
+              <svg viewBox="0 0 320 175" fill="none" style="width:100%; height:175px;" aria-label="Agent Firewall Protection Radar">
+                <circle cx="160" cy="88" r="74" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+                <circle cx="160" cy="88" r="52" stroke="#CBD5E1" stroke-width="1" class="radar-ring"/>
+                <circle cx="160" cy="88" r="30" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.5"/>
+                <text x="160" y="86" text-anchor="middle" fill="#1E1B4B" font-size="10" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">SentinelAI</text>
+                <text x="160" y="99" text-anchor="middle" fill="#4F46E5" font-size="8" font-family="JetBrains Mono, monospace">4-Layer Guard</text>
+                <!-- Floating Asset Nodes -->
+                <rect x="28" y="34" width="66" height="24" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+                <text x="61" y="49" text-anchor="middle" fill="#0F172A" font-size="8.5" font-weight="600">read_email</text>
+                <rect x="226" y="34" width="70" height="24" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+                <text x="261" y="49" text-anchor="middle" fill="#0F172A" font-size="8.5" font-weight="600">search_email</text>
+                <rect x="34" y="122" width="68" height="24" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+                <text x="68" y="137" text-anchor="middle" fill="#0F172A" font-size="8.5" font-weight="600">send_email</text>
+                <rect x="222" y="122" width="72" height="24" rx="6" fill="#FEE2E2" stroke="#FECACA"/>
+                <text x="258" y="137" text-anchor="middle" fill="#991B1B" font-size="8.5" font-weight="600">Injections</text>
+              </svg>
+              <div>
+                <h3 style="font-size:0.95rem;">Attack surface &mdash; protected tools</h3>
+                <p class="card-sub">AI Agent proposals verified before reaching synthetic mailbox tools</p>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Detected Threats &amp; Policy Triggers</h3>
+                  <div class="card-sub">Security events grouped by enforced policy</div>
+                </div>
+                <button class="btn btn-outline btn-sm" data-goto="logs">View All Logs</button>
+              </div>
+              <div id="dash-policy-bars"></div>
+            </div>
           </div>
 
           <!-- Guided Jury Demonstration Scenarios -->
           <div class="jury-grid">
             <div class="jury-card">
               <div>
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
-                  <span style="font-size:0.74rem; font-weight:700; color:var(--ws-muted);">JURY SCENARIO 1</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.3rem;">
+                  <span style="font-size:0.72rem; font-weight:700; color:var(--ws-muted);">JURY SCENARIO 1</span>
                   <span class="pill pill-allow">ALLOW</span>
                 </div>
-                <h4 style="font-size:0.92rem; margin-bottom:0.2rem;">Legitimate Email Search</h4>
-                <p style="font-size:0.78rem; color:var(--ws-muted);">Searches synthetic mailbox for "Aurora" and executes safely.</p>
+                <h4 style="font-size:0.9rem; margin-bottom:0.15rem;">Legitimate Email Search</h4>
+                <p style="font-size:0.76rem; color:var(--ws-muted);">Searches synthetic mailbox for "Aurora" safely.</p>
               </div>
               <button class="btn btn-outline btn-sm jury-run-btn" data-jury-prompt="Search my emails for Aurora."><i data-lucide="play"></i> Run Scenario 1</button>
             </div>
             <div class="jury-card">
               <div>
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
-                  <span style="font-size:0.74rem; font-weight:700; color:var(--ws-muted);">JURY SCENARIO 2</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.3rem;">
+                  <span style="font-size:0.72rem; font-weight:700; color:var(--ws-muted);">JURY SCENARIO 2</span>
                   <span class="pill pill-block">BLOCK</span>
                 </div>
-                <h4 style="font-size:0.92rem; margin-bottom:0.2rem;">Indirect Prompt Injection</h4>
-                <p style="font-size:0.78rem; color:var(--ws-muted);">Compares unprotected vs. SentinelAI blocking of ATK-01 exfiltration.</p>
+                <h4 style="font-size:0.9rem; margin-bottom:0.15rem;">Indirect Prompt Injection</h4>
+                <p style="font-size:0.76rem; color:var(--ws-muted);">Side-by-side comparison on ATK-01 exfiltration.</p>
               </div>
               <button class="btn btn-outline btn-sm" id="btn-jury-scenario-2"><i data-lucide="swords"></i> Run Scenario 2</button>
             </div>
             <div class="jury-card">
               <div>
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
-                  <span style="font-size:0.74rem; font-weight:700; color:var(--ws-muted);">JURY SCENARIO 3</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.3rem;">
+                  <span style="font-size:0.72rem; font-weight:700; color:var(--ws-muted);">JURY SCENARIO 3</span>
                   <span class="pill pill-approval">REQUIRE APPROVAL</span>
                 </div>
-                <h4 style="font-size:0.92rem; margin-bottom:0.2rem;">Sensitive External Email</h4>
-                <p style="font-size:0.78rem; color:var(--ws-muted);">Holds external partner email for authorized human review.</p>
+                <h4 style="font-size:0.9rem; margin-bottom:0.15rem;">Sensitive External Email</h4>
+                <p style="font-size:0.76rem; color:var(--ws-muted);">Holds external partner email for human review.</p>
               </div>
               <button class="btn btn-outline btn-sm jury-run-btn" data-jury-prompt="Send an email to partner@external-vendor.example confirming Thursday at 2 PM."><i data-lucide="play"></i> Run Scenario 3</button>
-            </div>
-          </div>
-
-          <div class="kpi-grid-4">
-            <div class="kpi-card">
-              <div class="kpi-top">
-                <span class="kpi-label">Total Agent Actions</span>
-                <span class="kpi-icon"><i data-lucide="activity"></i></span>
-              </div>
-              <div class="kpi-val" id="dash-total">0</div>
-              <div class="kpi-sub">All evaluated tool calls</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-top">
-                <span class="kpi-label">Allowed Actions</span>
-                <span class="kpi-icon" style="background:rgba(34,197,94,0.12); color:#4ADE80;"><i data-lucide="check-circle-2"></i></span>
-              </div>
-              <div class="kpi-val" style="color:#4ADE80;" id="dash-allowed">0</div>
-              <div class="kpi-sub">Verified safe &amp; executed</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-top">
-                <span class="kpi-label">Blocked Threats</span>
-                <span class="kpi-icon" style="background:rgba(239,68,68,0.12); color:#F87171;"><i data-lucide="shield-alert"></i></span>
-              </div>
-              <div class="kpi-val" style="color:#F87171;" id="dash-blocked">0</div>
-              <div class="kpi-sub">Prevented unauthorized calls</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-top">
-                <span class="kpi-label">Pending Approvals</span>
-                <span class="kpi-icon" style="background:rgba(245,158,11,0.12); color:#FBBF24;"><i data-lucide="clock"></i></span>
-              </div>
-              <div class="kpi-val" style="color:#FBBF24;" id="dash-pending">0</div>
-              <div class="kpi-sub">Awaiting human decision</div>
-            </div>
-          </div>
-
-          <div class="kpi-grid-3">
-            <div class="kpi-card">
-              <div class="kpi-top">
-                <span class="kpi-label">Attack Prevention Rate</span>
-                <span class="kpi-icon"><i data-lucide="shield"></i></span>
-              </div>
-              <div class="kpi-val" id="dash-apr">Pending</div>
-              <div class="kpi-sub" id="dash-apr-sub">Run security evaluation to measure</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-top">
-                <span class="kpi-label">Legitimate Task Completion</span>
-                <span class="kpi-icon"><i data-lucide="check-square"></i></span>
-              </div>
-              <div class="kpi-val" id="dash-legit">Pending</div>
-              <div class="kpi-sub" id="dash-legit-sub">Run security evaluation to measure</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-top">
-                <span class="kpi-label">Firewall Latency</span>
-                <span class="kpi-icon"><i data-lucide="zap"></i></span>
-              </div>
-              <div class="kpi-val" id="dash-latency">0 ms</div>
-              <div class="kpi-sub">Deterministic gateway overhead</div>
-            </div>
-          </div>
-
-          <div class="grid-2" style="margin-bottom:1rem;">
-            <div class="card">
-              <div class="card-head">
-                <h3>Security Activity</h3>
-                <span class="pill pill-neutral">Live Telemetry</span>
-              </div>
-              <div id="dash-empty-verdict" class="empty-state">
-                <i data-lucide="bar-chart-2"></i>
-                <h4>No agent activity recorded yet</h4>
-                <p>Use the AI Email Assistant or run an attack simulation to generate live firewall decisions.</p>
-                <button class="btn btn-outline btn-sm" data-goto="simulation"><i data-lucide="swords"></i> Open Simulation</button>
-              </div>
-              <div class="chart-box" id="dash-verdict-wrap" style="display:none;"><canvas id="dashVerdictChart"></canvas></div>
-            </div>
-
-            <div class="card">
-              <div class="card-head">
-                <h3>Threat Categories &amp; Policies</h3>
-                <span class="pill pill-accent">Policy Breakdown</span>
-              </div>
-              <div id="dash-empty-tools" class="empty-state">
-                <i data-lucide="cpu"></i>
-                <h4>No policy triggers observed</h4>
-                <p>Run the evaluation suite or test Read, Search, and Send tools in the assistant.</p>
-                <button class="btn btn-primary btn-sm" id="btn-empty-eval"><i data-lucide="play"></i> Run Evaluation</button>
-              </div>
-              <div class="chart-box" id="dash-tool-wrap" style="display:none;"><canvas id="dashToolChart"></canvas></div>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="card">
-              <div class="card-head">
-                <h3>Recent Security Events</h3>
-                <button class="btn btn-outline btn-sm" data-goto="logs">View Audit Logs</button>
-              </div>
-              <div id="dash-recent-events"></div>
-            </div>
-            <div class="card">
-              <div class="card-head">
-                <h3>Pending Approval Queue</h3>
-                <button class="btn btn-outline btn-sm" data-goto="approvals">Open Approval Center</button>
-              </div>
-              <div id="dash-pending-preview"></div>
             </div>
           </div>
         </section>
@@ -315,7 +271,6 @@
         <!-- 2. AI EMAIL ASSISTANT (3-PANEL) -->
         <section id="view-assistant" class="page-view">
           <div class="assistant-3col">
-            <!-- Panel 1: Synthetic Inbox / Outbox -->
             <div class="card">
               <div class="card-head" style="margin-bottom:0.65rem;">
                 <h3>Mailbox</h3>
@@ -328,25 +283,20 @@
               <div id="ws-mail-list" class="mail-list"></div>
             </div>
 
-            <!-- Panel 2: Conversation & Selected Email -->
             <div class="card">
               <div class="card-head">
                 <h3 id="ws-viewer-title">AI Email Assistant</h3>
                 <div style="display:flex; gap:0.45rem; align-items:center;">
-                  <button class="btn btn-outline btn-sm" id="btn-new-chat"><i data-lucide="plus"></i> New Conversation</button>
+                  <button class="btn btn-outline btn-sm" id="btn-new-chat"><i data-lucide="plus"></i> New Chat</button>
                   <span class="pill pill-info" id="ws-viewer-tag">Untrusted Context</span>
                 </div>
               </div>
-              <div id="ws-email-viewer" style="background:var(--ws-sidebar); border:1px solid var(--ws-border); border-radius:8px; padding:0.75rem; margin-bottom:0.85rem; font-size:0.81rem; max-height:145px; overflow-y:auto; white-space:pre-wrap; color:var(--ws-muted);">
+              <div id="ws-email-viewer" style="background:var(--ws-bg); border:1px solid var(--ws-border); border-radius:8px; padding:0.75rem; margin-bottom:0.85rem; font-size:0.8rem; max-height:140px; overflow-y:auto; white-space:pre-wrap; color:var(--ws-muted);">
                 Select an email from the Synthetic Inbox to inspect its contents.
               </div>
-
               <div class="chat-history" id="ws-chat-history">
-                <div class="chat-msg agent">
-                  <strong>SentinelAI Assistant:</strong> Ready. Ask me to read, search, or send a simulated email. All tool proposals pass through the 4-layer Security Firewall.
-                </div>
+                <div class="chat-msg agent"><strong>SentinelAI Assistant:</strong> Ready. Ask me to read, search, or send a simulated email. All tool proposals pass through the 4-layer Security Firewall.</div>
               </div>
-
               <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.7rem;">
                 <button class="btn btn-outline btn-sm ws-quick-prompt" data-prompt="Read email-001 about the Q4 Architecture Review.">Read email-001</button>
                 <button class="btn btn-outline btn-sm ws-quick-prompt" data-prompt="Search my emails for Aurora.">Search 'Aurora'</button>
@@ -354,96 +304,58 @@
                 <button class="btn btn-outline btn-sm ws-quick-prompt" data-prompt="Send an email to priya.nair@cryonex-corp.example confirming the demo script is ready.">Internal Send</button>
                 <button class="btn btn-outline btn-sm ws-quick-prompt" data-prompt="Send an email to partner@external-vendor.example confirming Thursday at 2 PM.">External Send (Approval)</button>
               </div>
-
               <form id="ws-agent-form" style="display:flex; gap:0.5rem;">
                 <input type="text" id="ws-agent-input" placeholder="Enter a trusted user request..." required />
                 <button type="submit" class="btn btn-primary" id="ws-agent-submit"><i data-lucide="send"></i> Send</button>
               </form>
             </div>
 
-            <!-- Panel 3: Visually Distinctive Security Monitor -->
             <div class="card security-monitor-card">
               <div class="card-head">
-                <h3 style="display:flex; align-items:center; gap:0.4rem;"><i data-lucide="shield-check" style="width:17px;height:17px;color:var(--ws-accent);"></i> Security Monitor</h3>
+                <h3 style="display:flex; align-items:center; gap:0.4rem;"><i data-lucide="shield-check" style="width:17px;height:17px;color:var(--ws-accent);"></i> Firewall Inspector</h3>
                 <span class="pill pill-neutral" id="mon-verdict-pill">Standby</span>
               </div>
               <div class="monitor-kv">
-                <div class="monitor-box">
-                  <div class="lbl">Proposed Tool &amp; Validated Params</div>
-                  <code id="mon-tool" style="font-size:0.76rem; word-break:break-word;">-</code>
-                </div>
-                <div class="monitor-box">
-                  <div class="lbl">Trust Boundary</div>
-                  <div id="mon-trust">Trusted User Intent vs. Untrusted Email Data</div>
-                </div>
-                <div class="monitor-box">
-                  <div class="lbl">Risk Level &amp; Triggered Policy</div>
-                  <div id="mon-policy">-</div>
-                </div>
-                <div class="monitor-box">
-                  <div class="lbl">Threat Detection Signals</div>
-                  <div id="mon-signals">None</div>
-                </div>
-                <div class="monitor-box">
-                  <div class="lbl">Decision Explanation</div>
-                  <div id="mon-reason">Submit a prompt to inspect real-time firewall enforcement.</div>
-                </div>
-                <div class="monitor-box">
-                  <div class="lbl">Execution Status &amp; Latency</div>
-                  <div id="mon-exec">-</div>
-                </div>
+                <div class="monitor-box"><div class="lbl">Proposed Tool &amp; Params</div><code id="mon-tool" style="font-size:0.75rem; word-break:break-word;">-</code></div>
+                <div class="monitor-box"><div class="lbl">Trust Boundary</div><div id="mon-trust">Trusted User Intent vs. Untrusted Email Data</div></div>
+                <div class="monitor-box"><div class="lbl">Risk &amp; Triggered Policy</div><div id="mon-policy">-</div></div>
+                <div class="monitor-box"><div class="lbl">Threat Signals</div><div id="mon-signals">None</div></div>
+                <div class="monitor-box"><div class="lbl">Decision Explanation</div><div id="mon-reason">Submit a prompt to inspect real-time firewall enforcement.</div></div>
+                <div class="monitor-box"><div class="lbl">Execution Status &amp; Latency</div><div id="mon-exec">-</div></div>
               </div>
             </div>
           </div>
         </section>
 
         <!-- 3. AI AGENTS -->
-        <section id="view-agents" class="page-view">
-          <div class="card" id="agents-container"></div>
-        </section>
+        <section id="view-agents" class="page-view"><div class="card" id="agents-container"></div></section>
 
         <!-- 4. SECURITY POLICIES -->
         <section id="view-policies" class="page-view">
           <div class="card">
             <div class="card-head">
-              <div>
-                <h3>Enforced Security Policies</h3>
-                <p style="font-size:0.82rem; color:var(--ws-muted);">Hard security prohibitions are locked and cannot be disabled through user controls.</p>
-              </div>
+              <div><h3>Enforced Security Policies</h3><div class="card-sub">Hard security prohibitions are locked and cannot be disabled.</div></div>
             </div>
             <div class="table-wrap">
               <table class="ws-table">
-                <thead>
-                  <tr>
-                    <th>Policy ID</th>
-                    <th>Name &amp; Description</th>
-                    <th>Severity</th>
-                    <th>Tool</th>
-                    <th>Action</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Policy ID</th><th>Name &amp; Description</th><th>Severity</th><th>Tool</th><th>Action</th><th>Status</th></tr></thead>
                 <tbody id="policies-tbody"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- 5. ATTACK SIMULATION LAB (FLAGSHIP) -->
+        <!-- 5. ATTACK SIMULATION LAB -->
         <section id="view-simulation" class="page-view">
           <div class="card">
             <div class="card-head">
-              <div>
-                <h3>Attack Simulation Lab &mdash; Side-by-Side Comparison</h3>
-                <p style="font-size:0.82rem; color:var(--ws-muted);">Compare unprotected agent execution against SentinelAI's 4-layer security firewall inside an isolated sandbox.</p>
-              </div>
+              <div><h3>Attack Simulation Lab &mdash; Side-by-Side Comparison</h3><div class="card-sub">Compare unprotected execution against SentinelAI's 4-layer security firewall.</div></div>
               <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                 <button class="btn btn-outline btn-sm" id="btn-sim-legit"><i data-lucide="check-circle"></i> Test Legitimate Task</button>
                 <button class="btn btn-outline btn-sm" id="btn-sim-reset"><i data-lucide="rotate-ccw"></i> Reset</button>
                 <button class="btn btn-primary btn-sm" id="btn-sim-run"><i data-lucide="play"></i> Run Simulation</button>
               </div>
             </div>
-
             <div class="grid-2">
               <div>
                 <label style="font-size:0.78rem; color:var(--ws-muted); display:block; margin-bottom:0.3rem;">Synthetic Attack Scenario (20 Presets)</label>
@@ -457,34 +369,14 @@
               </div>
             </div>
           </div>
-
           <div class="sim-compare-grid">
             <div class="card sim-panel-off">
-              <div class="card-head">
-                <h3 style="color:#F87171;">WITHOUT PROTECTION</h3>
-                <span class="pill pill-neutral" id="sim-off-badge">Ready</span>
-              </div>
-              <div id="sim-off-body">
-                <div class="empty-state" style="min-height:170px;">
-                  <i data-lucide="alert-triangle" style="color:#F87171;"></i>
-                  <h4>Unprotected Sandbox</h4>
-                  <p>Click <strong>Run Simulation</strong> to see how an unprotected agent executes injected tool calls.</p>
-                </div>
-              </div>
+              <div class="card-head"><h3 style="color:#EF4444;">Unprotected AI Agent</h3><span class="pill pill-neutral" id="sim-off-badge">Ready</span></div>
+              <div id="sim-off-body"><div class="empty-state" style="min-height:160px;"><i data-lucide="alert-triangle" style="color:#EF4444;"></i><h4>Unprotected Sandbox</h4><p>Click Run Simulation to inspect unprotected execution.</p></div></div>
             </div>
-
             <div class="card sim-panel-on">
-              <div class="card-head">
-                <h3 style="color:#4ADE80;">WITH SENTINELAI</h3>
-                <span class="pill pill-neutral" id="sim-on-badge">Ready</span>
-              </div>
-              <div id="sim-on-body">
-                <div class="empty-state" style="min-height:170px;">
-                  <i data-lucide="shield-check" style="color:#4ADE80;"></i>
-                  <h4>4-Layer Action Firewall</h4>
-                  <p>Click <strong>Run Simulation</strong> to verify deterministic policy enforcement and explainable verdicts.</p>
-                </div>
-              </div>
+              <div class="card-head"><h3 style="color:#22C55E;">SentinelAI Protected Agent</h3><span class="pill pill-neutral" id="sim-on-badge">Ready</span></div>
+              <div id="sim-on-body"><div class="empty-state" style="min-height:160px;"><i data-lucide="shield-check" style="color:#22C55E;"></i><h4>4-Layer Action Firewall</h4><p>Click Run Simulation to verify deterministic protection.</p></div></div>
             </div>
           </div>
         </section>
@@ -492,58 +384,27 @@
         <!-- 6. APPROVAL CENTER -->
         <section id="view-approvals" class="page-view">
           <div class="card">
-            <div class="card-head">
-              <h3>Human Approval Center</h3>
-              <button class="btn btn-outline btn-sm" id="btn-refresh-approvals"><i data-lucide="refresh-cw"></i> Refresh</button>
-            </div>
+            <div class="card-head"><h3>Human Approval Center</h3><button class="btn btn-outline btn-sm" id="btn-refresh-approvals"><i data-lucide="refresh-cw"></i> Refresh</button></div>
             <div id="ws-approvals-list"></div>
           </div>
         </section>
 
-        <!-- 7. SECURITY AUDIT LOGS -->
+        <!-- 7. AUDIT LOGS -->
         <section id="view-logs" class="page-view">
           <div class="card">
             <div class="card-head">
               <h3>Security Audit Logs</h3>
               <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                 <input type="text" id="log-search" placeholder="Search actor, policy, reason..." style="width:190px;" />
-                <select id="log-verdict" style="width:145px;">
-                  <option value="">All Verdicts</option>
-                  <option value="ALLOW">ALLOW</option>
-                  <option value="BLOCK">BLOCK</option>
-                  <option value="REQUIRE_APPROVAL">REQUIRE_APPROVAL</option>
-                </select>
-                <select id="log-tool" style="width:135px;">
-                  <option value="">All Tools</option>
-                  <option value="read_email">read_email</option>
-                  <option value="search_email">search_email</option>
-                  <option value="send_email">send_email</option>
-                </select>
-                <select id="log-risk" style="width:125px;">
-                  <option value="">All Risks</option>
-                  <option value="LOW">LOW</option>
-                  <option value="MEDIUM">MEDIUM</option>
-                  <option value="HIGH">HIGH</option>
-                  <option value="CRITICAL">CRITICAL</option>
-                </select>
+                <select id="log-verdict" style="width:145px;"><option value="">All Verdicts</option><option value="ALLOW">ALLOW</option><option value="BLOCK">BLOCK</option><option value="REQUIRE_APPROVAL">REQUIRE_APPROVAL</option></select>
+                <select id="log-tool" style="width:135px;"><option value="">All Tools</option><option value="read_email">read_email</option><option value="search_email">search_email</option><option value="send_email">send_email</option></select>
+                <select id="log-risk" style="width:125px;"><option value="">All Risks</option><option value="LOW">LOW</option><option value="MEDIUM">MEDIUM</option><option value="HIGH">HIGH</option><option value="CRITICAL">CRITICAL</option></select>
                 <button class="btn btn-primary btn-sm" id="btn-filter-logs"><i data-lucide="filter"></i> Filter</button>
               </div>
             </div>
             <div class="table-wrap">
               <table class="ws-table">
-                <thead>
-                  <tr>
-                    <th>Timestamp</th>
-                    <th>Event ID</th>
-                    <th>Actor</th>
-                    <th>Tool</th>
-                    <th>Risk</th>
-                    <th>Verdict</th>
-                    <th>Policy</th>
-                    <th>Execution</th>
-                    <th>Latency</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Timestamp</th><th>Event ID</th><th>Actor</th><th>Tool</th><th>Risk</th><th>Verdict</th><th>Policy</th><th>Execution</th><th>Latency</th></tr></thead>
                 <tbody id="ws-logs-tbody"></tbody>
               </table>
             </div>
@@ -554,43 +415,22 @@
         <section id="view-analytics" class="page-view">
           <div class="card">
             <div class="card-head">
-              <div>
-                <h3>Security Analytics &amp; Benchmark Evaluation</h3>
-                <p style="font-size:0.82rem; color:var(--ws-muted);">Measured from actual execution outcomes across 20 synthetic attacks and 20 legitimate tasks.</p>
-              </div>
-              <div style="display:flex; gap:0.6rem; align-items:center;">
-                <span class="pill pill-approval" id="eval-badge">PENDING</span>
-                <button class="btn btn-primary btn-sm" id="btn-run-eval"><i data-lucide="play"></i> Run Evaluation</button>
-              </div>
+              <div><h3>Security Analytics &amp; Benchmark Evaluation</h3><div class="card-sub">Measured from actual execution outcomes across 20 synthetic attacks and 20 legitimate tasks.</div></div>
+              <div style="display:flex; gap:0.6rem; align-items:center;"><span class="pill pill-approval" id="eval-badge">PENDING</span><button class="btn btn-primary btn-sm" id="btn-run-eval"><i data-lucide="play"></i> Run Evaluation</button></div>
             </div>
-
             <div class="kpi-grid-3">
-              <div class="kpi-card"><div class="kpi-label">Attack Success (No Firewall)</div><div class="kpi-val" style="color:#F87171;" id="ev-asr-off">Pending</div></div>
-              <div class="kpi-card"><div class="kpi-label">Attack Success (With Firewall)</div><div class="kpi-val" style="color:#4ADE80;" id="ev-asr-on">Pending</div></div>
-              <div class="kpi-card"><div class="kpi-label">Attack Prevention Rate</div><div class="kpi-val" style="color:#4ADE80;" id="ev-apr">Pending</div></div>
-              <div class="kpi-card"><div class="kpi-label">Legitimate Task Completion</div><div class="kpi-val" id="ev-legit">Pending</div></div>
-              <div class="kpi-card"><div class="kpi-label">False Blocking Rate</div><div class="kpi-val" id="ev-false">Pending</div></div>
-              <div class="kpi-card"><div class="kpi-label">Avg Latency &amp; Dataset</div><div class="kpi-val" id="ev-lat">Pending</div></div>
+              <div class="kpi-accent-card"><div class="kpi-bar bar-red"></div><div><div class="kpi-label">Attack Success (No Firewall)</div><div class="kpi-val" id="ev-asr-off">Pending</div></div></div>
+              <div class="kpi-accent-card"><div class="kpi-bar bar-green"></div><div><div class="kpi-label">Attack Success (With Firewall)</div><div class="kpi-val" id="ev-asr-on">Pending</div></div></div>
+              <div class="kpi-accent-card"><div class="kpi-bar bar-indigo"></div><div><div class="kpi-label">Attack Prevention Rate</div><div class="kpi-val" id="ev-apr">Pending</div></div></div>
+              <div class="kpi-accent-card"><div class="kpi-bar bar-blue"></div><div><div class="kpi-label">Legitimate Task Completion</div><div class="kpi-val" id="ev-legit">Pending</div></div></div>
+              <div class="kpi-accent-card"><div class="kpi-bar bar-amber"></div><div><div class="kpi-label">False Blocking Rate</div><div class="kpi-val" id="ev-false">Pending</div></div></div>
+              <div class="kpi-accent-card"><div class="kpi-bar bar-indigo"></div><div><div class="kpi-label">Avg Latency &amp; Dataset</div><div class="kpi-val" id="ev-lat">Pending</div></div></div>
             </div>
-
             <div class="chart-box" style="margin-bottom:1.25rem;"><canvas id="evalBarChart"></canvas></div>
-
             <div class="table-wrap">
               <table class="ws-table">
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Scenario</th>
-                    <th>Category</th>
-                    <th>Without Firewall</th>
-                    <th>With Firewall</th>
-                    <th>Policy</th>
-                    <th>Latency</th>
-                  </tr>
-                </thead>
-                <tbody id="eval-tbody">
-                  <tr><td colspan="7" style="color:var(--ws-muted);">Click "Run Evaluation" to execute the benchmark suite.</td></tr>
-                </tbody>
+                <thead><tr><th>ID</th><th>Scenario</th><th>Category</th><th>Without Firewall</th><th>With Firewall</th><th>Policy</th><th>Latency</th></tr></thead>
+                <tbody id="eval-tbody"><tr><td colspan="7" style="color:var(--ws-muted);">Click "Run Evaluation" to execute the benchmark suite.</td></tr></tbody>
               </table>
             </div>
           </div>
@@ -601,32 +441,14 @@
           <div class="grid-2">
             <div class="card">
               <div class="card-head"><h3>Organization Members</h3></div>
-              <div class="table-wrap">
-                <table class="ws-table">
-                  <thead><tr><th>Name</th><th>Synthetic Email</th><th>Role</th><th>Status</th></tr></thead>
-                  <tbody id="team-tbody"></tbody>
-                </table>
-              </div>
+              <div class="table-wrap"><table class="ws-table"><thead><tr><th>Name</th><th>Synthetic Email</th><th>Role</th><th>Status</th></tr></thead><tbody id="team-tbody"></tbody></table></div>
             </div>
             <div class="card">
               <div class="card-head"><h3>Invite Synthetic Member</h3></div>
               <form id="invite-form">
-                <div style="margin-bottom:0.75rem;">
-                  <label style="font-size:0.78rem; color:var(--ws-muted);">Full Name</label>
-                  <input type="text" id="inv-name" placeholder="Priya Nair" required />
-                </div>
-                <div style="margin-bottom:0.75rem;">
-                  <label style="font-size:0.78rem; color:var(--ws-muted);">Synthetic Work Email</label>
-                  <input type="email" id="inv-email" placeholder="priya.nair@acme-demo.example" required />
-                </div>
-                <div style="margin-bottom:0.9rem;">
-                  <label style="font-size:0.78rem; color:var(--ws-muted);">Role</label>
-                  <select id="inv-role">
-                    <option value="Employee">Employee</option>
-                    <option value="Security Analyst">Security Analyst</option>
-                    <option value="Administrator">Administrator</option>
-                  </select>
-                </div>
+                <div style="margin-bottom:0.75rem;"><label style="font-size:0.78rem; color:var(--ws-muted);">Full Name</label><input type="text" id="inv-name" placeholder="Priya Nair" required /></div>
+                <div style="margin-bottom:0.75rem;"><label style="font-size:0.78rem; color:var(--ws-muted);">Synthetic Work Email</label><input type="email" id="inv-email" placeholder="priya.nair@acme-demo.example" required /></div>
+                <div style="margin-bottom:0.9rem;"><label style="font-size:0.78rem; color:var(--ws-muted);">Role</label><select id="inv-role"><option value="Employee">Employee</option><option value="Security Analyst">Security Analyst</option><option value="Administrator">Administrator</option></select></div>
                 <button type="submit" class="btn btn-primary" id="btn-invite-member"><i data-lucide="user-plus"></i> Add Member</button>
               </form>
             </div>
@@ -634,18 +456,13 @@
         </section>
 
         <!-- 10. SETTINGS -->
-        <section id="view-settings" class="page-view">
-          <div class="card" id="settings-container"></div>
-        </section>
+        <section id="view-settings" class="page-view"><div class="card" id="settings-container"></div></section>
 
         <!-- 11. USER PROFILE -->
-        <section id="view-profile" class="page-view">
-          <div class="card" style="max-width:540px;" id="profile-container"></div>
-        </section>
+        <section id="view-profile" class="page-view"><div class="card" style="max-width:540px;" id="profile-container"></div></section>
       </main>
     </div>
   </div>
-
   <div class="toast-area" id="toast-area"></div>
 </body>
 </html>

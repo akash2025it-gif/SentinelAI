@@ -91,37 +91,37 @@ async function bootstrapWorkspace() {
 
 function renderTopbar() {
   const orgPill = document.getElementById("ws-org-pill");
-  orgPill.textContent = ws.user.is_demo ? "Demo Workspace" : ws.user.org_name;
-  orgPill.className = ws.user.is_demo ? "pill pill-approval" : "pill pill-neutral";
+  if (orgPill) orgPill.textContent = ws.user.is_demo ? "Nexora Technologies (Demo)" : ws.user.org_name;
 
-  document.getElementById("sidebar-org-name").textContent = ws.user.is_demo ? "Demo Sandbox" : ws.user.org_name;
-  document.getElementById("sidebar-role-pill").textContent = ws.user.role;
-  document.getElementById("sidebar-user-name").textContent = ws.user.full_name;
-  document.getElementById("sidebar-user-role").textContent = ws.user.role;
+  const chipName = document.getElementById("ws-user-chip-name");
+  if (chipName) chipName.textContent = ws.user.full_name;
+  const roleEl = document.getElementById("sidebar-user-role");
+  if (roleEl) roleEl.textContent = ws.user.role;
+
   const initials = (ws.user.full_name || "U")
     .split(" ")
     .map((p) => p[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  document.getElementById("sidebar-avatar").textContent = initials;
+  const chip = document.getElementById("ws-user-chip");
+  if (chip) chip.textContent = initials;
 
   const switcher = document.getElementById("demo-role-switcher");
   const resetBtn = document.getElementById("btn-reset-demo");
   if (ws.user.is_demo) {
-    switcher.style.display = "inline-block";
-    switcher.value = ws.user.role;
+    if (switcher) { switcher.style.display = "inline-block"; switcher.value = ws.user.role; }
     if (resetBtn) resetBtn.style.display = "inline-flex";
   } else {
-    switcher.style.display = "none";
+    if (switcher) switcher.style.display = "none";
     if (resetBtn) resetBtn.style.display = "none";
   }
 
   const modePill = document.getElementById("ws-mode-pill");
-  modePill.innerHTML = `<span class="status-dot ${ws.mode === "gemini" ? "dot-green" : "dot-indigo"}"></span> ${esc(ws.modeLabel)}`;
-  modePill.className = ws.mode === "gemini" ? "pill pill-allow" : "pill pill-accent";
-
-  document.getElementById("ws-user-chip-name").textContent = ws.user.full_name;
+  if (modePill) {
+    modePill.textContent = ws.modeLabel;
+    modePill.className = ws.mode === "gemini" ? "pill pill-allow" : "pill pill-accent";
+  }
 }
 
 function applyRoleNavigation() {
@@ -185,16 +185,16 @@ async function loadDashboard() {
     document.getElementById("dash-blocked").textContent = s.blocked_actions;
     document.getElementById("dash-pending").textContent = s.pending_approvals;
     document.getElementById("nav-pending-count").textContent = s.pending_approvals;
-    document.getElementById("dash-latency").textContent = `${s.average_firewall_latency_ms} ms`;
+    document.getElementById("dash-latency").textContent = `${s.average_firewall_latency_ms} ms avg`;
 
+    const aprMini = document.getElementById("dash-apr-mini");
+    const legitEl = document.getElementById("dash-legit");
     if (s.latest_evaluation) {
-      document.getElementById("dash-apr").textContent = `${s.latest_evaluation.attack_prevention_rate}%`;
-      document.getElementById("dash-apr-sub").textContent = `Without firewall: ${s.latest_evaluation.attack_success_without_firewall}% attack success`;
-      document.getElementById("dash-legit").textContent = `${s.latest_evaluation.legitimate_task_completion_rate}%`;
-      document.getElementById("dash-legit-sub").textContent = `False blocking: ${s.latest_evaluation.false_blocking_rate}%`;
+      if (aprMini) aprMini.textContent = `${s.latest_evaluation.attack_prevention_rate}%`;
+      if (legitEl) legitEl.textContent = `${s.latest_evaluation.legitimate_task_completion_rate}% Legit`;
     } else {
-      document.getElementById("dash-apr").textContent = "Pending";
-      document.getElementById("dash-legit").textContent = "Pending";
+      if (aprMini) aprMini.textContent = "Pending";
+      if (legitEl) legitEl.textContent = "Pending";
     }
 
     const hasActivity = s.total_actions > 0;
@@ -203,38 +203,28 @@ async function loadDashboard() {
     document.getElementById("dash-empty-tools").style.display = hasActivity ? "none" : "flex";
     document.getElementById("dash-tool-wrap").style.display = hasActivity ? "block" : "none";
 
-    if (hasActivity) {
-      renderDashCharts(s);
-    }
+    if (hasActivity) renderDashCharts(s);
 
-    const evBox = document.getElementById("dash-recent-events");
-    if (s.recent_events?.length) {
-      evBox.innerHTML = s.recent_events
-        .map(
-          (e) => `
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:0.55rem 0; border-bottom:1px solid var(--ws-border); font-size:0.81rem;">
-            <div><code>${esc(e.tool_name)}</code> &bull; <span style="color:var(--ws-muted);">${esc(e.policy_triggered)}</span></div>
-            <span class="pill pill-${esc(e.verdict)}">${esc(e.verdict)}</span>
-          </div>`
-        )
-        .join("");
-    } else {
-      evBox.innerHTML = `<div class="empty-state" style="min-height:130px; padding:1rem;"><p style="margin:0;">No security events recorded yet.</p></div>`;
-    }
-
-    const apBox = document.getElementById("dash-pending-preview");
-    if (s.pending_preview?.length) {
-      apBox.innerHTML = s.pending_preview
-        .map(
-          (a) => `
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:0.55rem 0; border-bottom:1px solid var(--ws-border); font-size:0.81rem;">
-            <div><strong>${esc(a.approval_id)}</strong> &bull; <code>${esc(a.params?.to || a.tool_name)}</code></div>
-            <span class="pill pill-PENDING">PENDING</span>
-          </div>`
-        )
-        .join("");
-    } else {
-      apBox.innerHTML = `<div class="empty-state" style="min-height:130px; padding:1rem;"><p style="margin:0;">No pending approval requests.</p></div>`;
+    // Render horizontal segmented policy breakdown bars (Reference Image 1)
+    const barsBox = document.getElementById("dash-policy-bars");
+    if (barsBox) {
+      const cats = s.threat_categories && Object.keys(s.threat_categories).length
+        ? Object.entries(s.threat_categories)
+        : Object.entries(s.tool_counts || {});
+      const maxVal = Math.max(1, ...cats.map(([, v]) => v));
+      const colors = ["#991B1B", "#EF4444", "#F59E0B", "#4F46E5", "#3B82F6", "#22C55E"];
+      barsBox.innerHTML = cats.length
+        ? cats.slice(0, 5).map(([k, v], idx) => {
+            const pct = Math.max(8, Math.round((v / maxVal) * 100));
+            const label = k.replace("POLICY_", "");
+            return `
+              <div class="policy-bar-row">
+                <span class="mono" style="font-size:0.72rem; color:#334155; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(label)}</span>
+                <div class="policy-bar-track"><div class="policy-bar-fill" style="width:${pct}%; background:${colors[idx % colors.length]};"></div></div>
+                <strong style="text-align:right; font-size:0.78rem;">${v}</strong>
+              </div>`;
+          }).join("")
+        : `<p style="color:var(--ws-muted); font-size:0.8rem;">No policy triggers recorded yet.</p>`;
     }
     refreshIcons();
   } catch (err) {
@@ -747,8 +737,16 @@ async function doLogout() {
 document.addEventListener("DOMContentLoaded", () => {
   bootstrapWorkspace();
 
-  document.getElementById("btn-collapse-sidebar").addEventListener("click", () => {
+  document.getElementById("btn-collapse-sidebar")?.addEventListener("click", () => {
     document.getElementById("ws-sidebar").classList.toggle("collapsed");
+  });
+
+  document.querySelectorAll(".subnav-tab[data-page-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".subnav-tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      navigateTo(tab.dataset.pageTab);
+    });
   });
 
   const userChip = document.getElementById("ws-user-chip");

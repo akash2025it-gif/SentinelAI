@@ -8,45 +8,36 @@
   <script src="/auth.js" defer></script>
 </head>
 <body>
-  <div class="auth-shell">
-    <aside class="auth-left">
-      <div>
-        <a href="/" class="brand-link" style="color:#FFFFFF; margin-bottom:2rem;">
-          <img src="/assets/sentinel-logo.svg" alt="SentinelAI Logo" />
-          <span>SentinelAI</span>
-        </a>
-        <h2>Create Your Isolated Security Workspace</h2>
-        <p>Provision a dedicated organization tenant with role-based access control, approval queues, and SQLite audit logging.</p>
+  <div class="editorial-shell">
+    <header class="ed-topbar">
+      <a href="/" class="brand-link">
+        <img src="/assets/sentinel-logo.svg" alt="SentinelAI Logo" />
+        <span>SentinelAI</span>
+      </a>
+      <a href="/login" class="pill-cta">Sign In &#8599;</a>
+    </header>
 
-        <svg viewBox="0 0 380 150" fill="none" style="width:100%; max-width:360px; margin-top:1.75rem;" aria-hidden="true">
-          <rect x="6" y="42" width="92" height="52" rx="10" fill="#1E293B" stroke="#475569" stroke-width="1.5"/>
-          <text x="52" y="66" text-anchor="middle" fill="#F8FAFC" font-size="11" font-family="Inter, sans-serif" font-weight="600">Org Tenant</text>
-          <text x="52" y="82" text-anchor="middle" fill="#94A3B8" font-size="9" font-family="JetBrains Mono, monospace">Isolated DB</text>
-          <path d="M98 68H136" stroke="#6366F1" stroke-width="2" class="svg-flow"/>
-          <rect x="138" y="30" width="104" height="76" rx="10" fill="#1E293B" stroke="#6366F1" stroke-width="1.5"/>
-          <text x="190" y="60" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">RBAC + Policy</text>
-          <text x="190" y="78" text-anchor="middle" fill="#A5B4FC" font-size="9.5" font-family="JetBrains Mono, monospace">Fail-Closed</text>
-          <path d="M242 68H284" stroke="#22C55E" stroke-width="2" class="svg-flow"/>
-          <rect x="284" y="42" width="90" height="52" rx="10" fill="#1E293B" stroke="#22C55E" stroke-width="1.5"/>
-          <text x="329" y="66" text-anchor="middle" fill="#F8FAFC" font-size="11" font-family="Inter, sans-serif" font-weight="600">Audit Trail</text>
-          <text x="329" y="82" text-anchor="middle" fill="#4ADE80" font-size="9" font-family="JetBrains Mono, monospace">Immutable</text>
-        </svg>
+    <main class="ed-main">
+      <section class="ed-hero">
+        <div class="ed-title-wrap">
+          <div class="floating-orb">Isolated<br/>Tenant</div>
+          <h1 class="ed-headline">
+            Enterprise<br />
+            Agent<br />
+            Governance.
+          </h1>
+        </div>
 
-        <ul class="auth-benefits">
-          <li>&#10003; Workspace creator becomes Administrator of that isolated org only</li>
-          <li>&#10003; Passwords hashed with scrypt and per-user cryptographic salts</li>
-          <li>&#10003; HttpOnly, SameSite session cookies with CSRF protection</li>
-        </ul>
-      </div>
-      <div style="font-size:0.8rem; color:#64748B;">
-        Use synthetic demonstration details only. Do not enter real personal or confidential info.
-      </div>
-    </aside>
+        <div class="ed-emboss-card">
+          <p class="ed-sub">
+            <strong>Zero-trust execution</strong> with scrypt password hashing, CSRF-protected sessions, and organization-isolated audit trails.
+          </p>
+        </div>
+      </section>
 
-    <main class="auth-right">
-      <div class="auth-card">
+      <section class="auth-card">
         <h1>Create Workspace</h1>
-        <p class="sub">Use synthetic demonstration information only.</p>
+        <p class="sub">Use synthetic demonstration details only.</p>
 
         <div id="auth-error" class="alert-box alert-error" role="alert"></div>
 
@@ -70,7 +61,7 @@
               <button type="button" class="toggle-pw" data-toggle-pw="reg-password">Show</button>
             </div>
             <div class="strength-bar"><div id="pw-strength-fill" class="strength-fill"></div></div>
-            <small id="pw-strength-label" style="color:var(--pub-text); font-size:0.76rem;">Enter at least 8 characters</small>
+            <small id="pw-strength-label" style="color:var(--pub-text); font-size:0.74rem;">Enter at least 8 characters</small>
           </div>
           <div class="form-group">
             <label for="reg-confirm">Confirm password</label>
@@ -79,14 +70,18 @@
               <button type="button" class="toggle-pw" data-toggle-pw="reg-confirm">Show</button>
             </div>
           </div>
-          <button type="submit" id="btn-register" class="btn btn-primary" style="width:100%; margin-top:0.4rem;">Create Workspace</button>
+          <button type="submit" id="btn-register" class="btn btn-primary" style="width:100%; margin-top:0.35rem;">Create Workspace</button>
         </form>
-
-        <p style="text-align:center; margin-top:1.25rem; font-size:0.88rem; color:var(--pub-text);">
-          Already have an account? <a href="/login" style="color:var(--pub-brand); font-weight:600;">Sign In</a>
-        </p>
-      </div>
+      </section>
     </main>
+
+    <footer class="ed-footer">
+      <span>Team CryoNex &bull; HackNorth: Polar Edition, VIT Chennai</span>
+      <div class="ed-pills">
+        <a href="/login" class="ed-pill-link">Sign In</a>
+        <a href="/docs/product" class="ed-pill-link">Docs</a>
+      </div>
+    </footer>
   </div>
 </body>
 </html>
