@@ -11,7 +11,7 @@ except ImportError:  # pragma: no cover
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 FRONTEND_DIR = BASE_DIR / "frontend"
-DB_PATH = BASE_DIR / "sentinelai.db"
+DB_PATH = Path("/tmp/sentinelai.db") if os.getenv("VERCEL") else (BASE_DIR / "sentinelai.db")
 
 load_dotenv(BASE_DIR / ".env")
 
