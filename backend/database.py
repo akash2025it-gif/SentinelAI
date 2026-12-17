@@ -238,10 +238,14 @@ def init_db(db_path: Optional[Path] = None) -> None:
                 resolved_at TEXT,
                 execution_result TEXT,
                 org_id TEXT NOT NULL DEFAULT 'default',
-                requested_by TEXT NOT NULL DEFAULT 'system'
+                requested_by TEXT NOT NULL DEFAULT 'system',
+                expires_at TEXT,
+                action_hash TEXT
             )
             """
         )
+        _safe_add_column(conn, "approval_requests", "expires_at", "TEXT")
+        _safe_add_column(conn, "approval_requests", "action_hash", "TEXT")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS outbox (
@@ -434,8 +438,9 @@ def insert_approval_request(record: dict[str, Any], db_path: Optional[Path] = No
             INSERT INTO approval_requests (
                 approval_id, decision_id, created_at, tool_name, params_json,
                 trusted_user_task, risk_level, reason, policy_triggered,
-                status, resolved_at, execution_result, org_id, requested_by
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                status, resolved_at, execution_result, org_id, requested_by,
+                expires_at, action_hash
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 record["approval_id"],
@@ -452,6 +457,8 @@ def insert_approval_request(record: dict[str, Any], db_path: Optional[Path] = No
                 record.get("execution_result"),
                 record.get("org_id", "default"),
                 record.get("requested_by", "system"),
+                record.get("expires_at"),
+                record.get("action_hash"),
             ),
         )
 
@@ -522,6 +529,8 @@ def _row_to_approval(row: sqlite3.Row) -> dict[str, Any]:
         "execution_result": row["execution_result"],
         "org_id": row["org_id"],
         "requested_by": row["requested_by"],
+        "expires_at": row["expires_at"] if "expires_at" in row.keys() else None,
+        "action_hash": row["action_hash"] if "action_hash" in row.keys() else None,
     }
 
 

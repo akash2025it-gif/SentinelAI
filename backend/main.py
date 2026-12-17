@@ -22,9 +22,10 @@ from backend.auth import (
     require_roles,
     switch_demo_role,
     update_org_member_role,
+    validate_session_secret,
 )
 from backend.demo_seed import DEMO_ORG_ID, ensure_demo_org_and_users, seed_nexora_demo
-from backend.config import FRONTEND_DIR, settings
+from backend.config import FRONTEND_DIR, has_shared_persistent_db, settings
 from backend.database import (
     fetch_approval_requests,
     fetch_audit_logs,
@@ -63,6 +64,7 @@ from backend.tools import execute_verified_tool, load_inbox
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    validate_session_secret()
     init_db()
     ensure_demo_org_and_users()
     yield
@@ -130,6 +132,11 @@ def get_mode() -> dict[str, Any]:
 
 @app.post("/api/auth/register")
 def register_endpoint(payload: RegisterRequest, request: Request, response: Response) -> dict[str, Any]:
+    if not has_shared_persistent_db():
+        raise HTTPException(
+            status_code=503,
+            detail="Shared persistent database is not configured; non-demo registration is disabled in ephemeral serverless mode.",
+        )
     try:
         ctx = register_user_and_org(
             full_name=payload.full_name,
@@ -149,6 +156,18 @@ def login_endpoint(payload: LoginRequest, request: Request, response: Response) 
         ctx = authenticate_user(email=payload.email, password=payload.password)
     except PermissionError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
+    if not ctx:
+        if not has_shared_persistent_db():
+            raise HTTPException(
+                status_code=503,
+                detail="Shared persistent database is not configured; non-demo authentication is disabled in ephemeral serverless mode.",
+            )
+        raise HTTPException(status_code=401, detail="Authentication failed.")
+    if not ctx["is_demo"] and not has_shared_persistent_db():
+        raise HTTPException(
+            status_code=503,
+            detail="Shared persistent database is not configured; non-demo authentication is disabled in ephemeral serverless mode.",
+        )
     if ctx["org_id"] == DEMO_ORG_ID:
         seed_nexora_demo(reset=False)
     _set_session_cookie(response, request, ctx["session_id"])
@@ -394,6 +413,8 @@ def approve_action_endpoint(
             approval_id,
             mode=settings.active_mode,
             actor_org_id=user["org_id"],
+            reviewer_email=user["email"],
+            is_demo=bool(user.get("is_demo")),
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
