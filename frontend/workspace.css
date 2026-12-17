@@ -233,11 +233,13 @@ code, pre, .mono { font-family: 'IBM Plex Mono', monospace; }
 }
 
 .topbar-select {
+  width: auto;
+  white-space: nowrap;
   background: var(--cloud);
   color: var(--navy);
   border: 1px solid var(--border);
   border-radius: 4px;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 0.55rem;
   font-size: 0.76rem;
   font-family: inherit;
 }

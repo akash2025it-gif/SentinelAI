@@ -664,6 +664,10 @@ async function renderActionInspector() {
     sel.innerHTML = ws.allLogs
       .map((l, i) => `<option value="${i}">${esc(l.decision_id)} — ${esc(l.verdict)} (${esc(l.tool_name)})</option>`)
       .join("");
+    const currentIdx = ws.inspectedEvent
+      ? ws.allLogs.findIndex((l) => l.decision_id === ws.inspectedEvent.decision_id)
+      : 0;
+    if (currentIdx >= 0) sel.value = String(currentIdx);
     sel.onchange = () => {
       ws.inspectedEvent = ws.allLogs[Number(sel.value)];
       ws.activeStageIdx = 0;
