@@ -248,10 +248,17 @@ def create_demo_session() -> dict[str, Any]:
     return create_session(user_id=user_id, org_id=org_id, role="Administrator", is_demo=True)
 
 
-def create_session(user_id: str, org_id: str, role: str, is_demo: bool = False) -> dict[str, Any]:
+def create_session(
+    user_id: str,
+    org_id: str,
+    role: str,
+    is_demo: bool = False,
+    can_switch_role: bool = False,
+) -> dict[str, Any]:
     csrf_token = secrets.token_urlsafe(24)
     now = _now()
     expires = now + timedelta(hours=SESSION_TTL_HOURS)
+    allow_switch = bool(is_demo) and bool(can_switch_role)
 
     with get_connection() as conn:
         user_row = conn.execute("SELECT full_name, email FROM users WHERE user_id = ?", (user_id,)).fetchone()
@@ -267,6 +274,7 @@ def create_session(user_id: str, org_id: str, role: str, is_demo: bool = False) 
             "on": org_row["name"] if org_row else "SentinelAI Workspace",
             "role": role,
             "demo": bool(is_demo),
+            "sw": allow_switch,
             "csrf": csrf_token,
             "exp": int(expires.timestamp()),
         }
@@ -395,6 +403,9 @@ def get_session_context(session_id: str) -> Optional[dict[str, Any]]:
                     conn.execute("DELETE FROM sessions WHERE session_id = ?", (session_id,))
                     return None
                 role = row["live_role"]
+
+        token_payload = _verify_session_token(session_id) or {}
+        can_switch_role = is_demo and bool(token_payload.get("sw"))
     except sqlite3.Error:
         # Fail closed when database is unavailable
         return None
@@ -408,6 +419,7 @@ def get_session_context(session_id: str) -> Optional[dict[str, Any]]:
         "org_name": row["org_name"],
         "role": role,
         "is_demo": is_demo,
+        "can_switch_role": can_switch_role,
         "csrf_token": row["csrf_token"],
         "expires_at": row["expires_at"],
         "permissions": sorted(ROLE_PERMISSIONS.get(role, set())),
@@ -422,10 +434,10 @@ def delete_session(session_id: str) -> None:
 
 
 def switch_demo_role(session_id: str, new_role: str) -> dict[str, Any]:
-    """Allow role switching ONLY inside an isolated synthetic demo session."""
+    """Allow role switching ONLY inside an Interactive Sandbox preview session."""
     ctx = get_session_context(session_id)
-    if not ctx or not ctx["is_demo"]:
-        raise PermissionError("Role switching is strictly limited to isolated demo sessions.")
+    if not ctx or not ctx["is_demo"] or not ctx.get("can_switch_role"):
+        raise PermissionError("Role switching is strictly limited to Interactive Sandbox preview sessions.")
     if new_role not in ROLE_PERMISSIONS:
         raise ValueError(f"Unsupported role: {new_role}")
     expires = datetime.fromisoformat(ctx["expires_at"])
@@ -439,6 +451,7 @@ def switch_demo_role(session_id: str, new_role: str) -> dict[str, Any]:
             "on": ctx["org_name"],
             "role": new_role,
             "demo": True,
+            "sw": True,
             "csrf": ctx["csrf_token"],
             "exp": int(expires.timestamp()),
         }

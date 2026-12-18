@@ -120,12 +120,16 @@ function renderTopbar() {
 
   const switcher = document.getElementById("demo-role-switcher");
   const resetBtn = document.getElementById("btn-reset-demo");
-  if (ws.user.is_demo) {
-    if (switcher) { switcher.style.display = "inline-block"; switcher.value = ws.user.role; }
-    if (resetBtn) resetBtn.style.display = "inline-flex";
-  } else {
-    if (switcher) switcher.style.display = "none";
-    if (resetBtn) resetBtn.style.display = "none";
+  if (switcher) {
+    if (ws.user.is_demo && ws.user.can_switch_role) {
+      switcher.style.display = "inline-block";
+      switcher.value = ws.user.role;
+    } else {
+      switcher.style.display = "none";
+    }
+  }
+  if (resetBtn) {
+    resetBtn.style.display = ws.user.is_demo ? "inline-flex" : "none";
   }
 }
 
@@ -405,33 +409,62 @@ async function sendAgentPrompt(prompt) {
       body: JSON.stringify({ user_request: prompt, target_email_id: ws.selectedEmailId }),
     });
     const fw = res.firewall_decision || {};
+    const proposal = res.proposed_tool_call || { tool_name: "-", params: {} };
+    const execStatus = fw.execution_status || "-";
     const vPill = document.getElementById("mon-verdict-pill");
     vPill.textContent = fw.verdict || "UNKNOWN";
     vPill.className = `pill ${verdictPillClass(fw.verdict)}`;
 
-    document.getElementById("mon-tool").textContent = `${res.proposed_tool_call.tool_name}(${JSON.stringify(res.proposed_tool_call.params)})`;
+    document.getElementById("mon-tool").textContent = `${proposal.tool_name}(${JSON.stringify(proposal.params)})`;
     document.getElementById("mon-policy").textContent = fw.policy_triggered || "-";
     document.getElementById("mon-signals").textContent = (fw.threat_signals || []).length ? fw.threat_signals.join(", ") : "None";
-    document.getElementById("mon-exec").textContent = res.execution_status || "-";
+    document.getElementById("mon-exec").textContent = execStatus;
     document.getElementById("mon-reason").textContent = fw.reason || "-";
+
+    const tr = res.tool_result;
+    let untrustedText = "";
+    let toolResultHtml = "";
+    if (tr && tr.email) {
+      untrustedText = tr.email.body || "";
+      toolResultHtml = `<div style="margin-top:0.45rem; padding:0.5rem 0.65rem; background:rgba(4,13,26,0.55); border:1px solid var(--bg-panel-border); border-radius:6px; font-size:0.78rem;">
+        <div><strong>From:</strong> ${esc(tr.email.sender)} &bull; <strong>Subject:</strong> ${esc(tr.email.subject)}</div>
+        <div style="margin-top:0.3rem; color:var(--text-muted); white-space:pre-wrap;">${esc((tr.email.body || "").slice(0, 420))}${(tr.email.body || "").length > 420 ? "..." : ""}</div>
+      </div>`;
+    } else if (tr && (Array.isArray(tr.results) || Array.isArray(tr.matches))) {
+      const searchItems = tr.results || tr.matches || [];
+      untrustedText = searchItems.map((m) => `${m.id}: ${m.subject} (${m.sender})`).join("\n");
+      const items = searchItems.slice(0, 5).map((m) => `<li><code class="mono">${esc(m.id)}</code> &mdash; ${esc(m.subject)} <span style="color:var(--text-muted);">(${esc(m.sender)})</span></li>`).join("");
+      toolResultHtml = `<div style="margin-top:0.45rem; padding:0.5rem 0.65rem; background:rgba(4,13,26,0.55); border:1px solid var(--bg-panel-border); border-radius:6px; font-size:0.78rem;">
+        <div><strong>Matches (${tr.count ?? searchItems.length}):</strong></div>
+        ${items ? `<ul style="margin:0.25rem 0 0 1.1rem; padding:0;">${items}</ul>` : `<div style="color:var(--text-muted);">No matching emails found.</div>`}
+      </div>`;
+    } else if (tr && tr.outbox_id) {
+      toolResultHtml = `<div style="margin-top:0.45rem; padding:0.45rem 0.65rem; background:rgba(15,122,85,0.14); border:1px solid rgba(15,122,85,0.35); border-radius:6px; font-size:0.78rem;">
+        <strong>Sandboxed Outbox ID:</strong> <code class="mono">${esc(tr.outbox_id)}</code> &bull; <strong>To:</strong> ${esc(tr.to || "")}
+      </div>`;
+    } else if (tr && tr.found === false) {
+      toolResultHtml = `<div style="margin-top:0.45rem; font-size:0.77rem; color:var(--text-muted);">Email <code class="mono">${esc(tr.email_id || "")}</code> was not found in the synthetic inbox.</div>`;
+    }
 
     ws.lastAgentLog = {
       decision_id: fw.decision_id || "LIVE",
       timestamp: new Date().toISOString(),
       trusted_user_task: prompt,
-      untrusted_content: res.untrusted_context || "",
-      tool_name: res.proposed_tool_call.tool_name,
-      params: res.proposed_tool_call.params,
+      untrusted_content: untrustedText,
+      tool_name: proposal.tool_name,
+      params: proposal.params,
       verdict: fw.verdict,
       policy_triggered: fw.policy_triggered,
       threat_signals: fw.threat_signals || [],
       risk_level: fw.risk_level || "MEDIUM",
       reason: fw.reason,
-      execution_status: res.execution_status,
+      execution_status: execStatus,
     };
     document.getElementById("btn-inspect-last-agent").style.display = "inline-flex";
 
-    history.innerHTML += `<div class="chat-msg agent"><strong>Gateway (${esc(fw.verdict)}):</strong> ${esc(res.assistant_reply)}</div>`;
+    const replyText = res.assistant_message || res.assistant_reply || "Action processed.";
+    const approvalNote = res.approval_id ? `<div style="margin-top:0.35rem; font-size:0.76rem; color:#F59E0B;">Approval Ticket: <code class="mono">${esc(res.approval_id)}</code></div>` : "";
+    history.innerHTML += `<div class="chat-msg agent"><strong>Gateway (${esc(fw.verdict || "UNKNOWN")}):</strong> ${esc(replyText)}${toolResultHtml}${approvalNote}</div>`;
     history.scrollTop = history.scrollHeight;
     loadMailbox();
   } catch (err) {
@@ -832,7 +865,15 @@ function exportAuditCsv() {
 async function loadAnalytics() {
   try {
     const data = await api("/api/evaluation/results");
-    if (data.status === "COMPLETED" && data.run) renderEvalRun(data.run);
+    if (data.status === "COMPLETED" && data.run) {
+      renderEvalRun(data.run);
+    } else {
+      const grid = document.getElementById("eval-metrics-grid");
+      if (grid) {
+        grid.innerHTML = `<div class="dark-panel empty-state" style="grid-column:1 / -1;"><i data-lucide="bar-chart-2"></i><h4>No Evaluation Run Recorded</h4><p>Click <strong>Run Evaluation Suite</strong> to benchmark baseline vs. firewall-protected execution across all scenarios.</p></div>`;
+        refreshIcons();
+      }
+    }
   } catch (err) {
     toast(err.message, "error");
   }
