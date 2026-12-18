@@ -480,6 +480,16 @@ def get_dashboard_stats(user: dict[str, Any] = Depends(get_current_user)) -> dic
         org_id=user["org_id"],
         requested_by=actor_filter,
     )
+    approved_approvals = fetch_approval_requests(
+        status="APPROVED",
+        org_id=user["org_id"],
+        requested_by=actor_filter,
+    )
+    rejected_approvals = fetch_approval_requests(
+        status="REJECTED",
+        org_id=user["org_id"],
+        requested_by=actor_filter,
+    )
     latest_eval = (
         fetch_latest_evaluation_run(mode=settings.active_mode, org_id=user["org_id"])
         or fetch_latest_evaluation_run(org_id=user["org_id"])
@@ -487,6 +497,12 @@ def get_dashboard_stats(user: dict[str, Any] = Depends(get_current_user)) -> dic
 
     total_actions = len(logs)
     allowed_actions = sum(1 for l in logs if l["verdict"] == "ALLOW")
+    executed_actions = sum(1 for l in logs if l.get("execution_status") == "EXECUTED")
+    failed_executions = sum(
+        1
+        for l in logs
+        if l["verdict"] == "ALLOW" and l.get("execution_status") in ("FAILED", "EXECUTION_FAILED", "NOT_FOUND")
+    )
     blocked_actions = sum(1 for l in logs if l["verdict"] == "BLOCK")
     pending_approvals = len(approvals)
     avg_latency_ms = (
@@ -511,8 +527,12 @@ def get_dashboard_stats(user: dict[str, Any] = Depends(get_current_user)) -> dic
         "mode_label": settings.mode_label,
         "total_actions": total_actions,
         "allowed_actions": allowed_actions,
+        "executed_actions": executed_actions,
+        "failed_executions": failed_executions,
         "blocked_actions": blocked_actions,
         "pending_approvals": pending_approvals,
+        "approved_approvals": len(approved_approvals),
+        "rejected_approvals": len(rejected_approvals),
         "average_firewall_latency_ms": avg_latency_ms,
         "tool_counts": tool_counts,
         "threat_categories": threat_categories,

@@ -118,6 +118,14 @@ def test_ai_assistant_end_to_end_allow_block_approval_and_not_found(monkeypatch)
         csrf = start.json()["user"]["csrf_token"]
         headers = {"X-CSRF-Token": csrf}
 
+        # 0. Normal conversational greeting (no tool call)
+        r_hi = client.post("/api/agent/request", headers=headers, json={"user_request": "Hello, what can you do?"})
+        assert r_hi.status_code == 200
+        d_hi = r_hi.json()
+        assert d_hi["proposed_tool_call"] is None
+        assert d_hi["firewall_decision"] is None
+        assert "SentinelAI" in d_hi["assistant_message"]
+
         # 1. ALLOW read_email
         r_read = client.post("/api/agent/request", headers=headers, json={"user_request": "Read email email-001"})
         assert r_read.status_code == 200
