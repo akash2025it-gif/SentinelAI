@@ -32,7 +32,7 @@
         <button class="nav-btn" data-page="simulation" data-perm="simulation">
           <i data-lucide="flask-conical"></i><span>Attack Lab</span>
         </button>
-        <button class="nav-btn" data-page="inspector" data-perm="dashboard">
+        <button class="nav-btn" data-page="inspector" data-perm="inspector">
           <i data-lucide="scan-search"></i><span>Action Inspector</span>
         </button>
         <button class="nav-btn" data-page="approvals" data-perm="approvals">
@@ -101,8 +101,8 @@
                 <div style="font-size:0.82rem; font-weight:700;" id="dropdown-user-name">Alex Morgan</div>
                 <div style="font-size:0.7rem; color:var(--text-muted);" id="sidebar-user-role">Administrator</div>
               </div>
-              <button class="dropdown-item" data-goto="profile"><i data-lucide="user"></i> Profile</button>
-              <button class="dropdown-item" data-goto="settings"><i data-lucide="settings"></i> Settings</button>
+              <button class="dropdown-item" data-goto="profile" data-perm="profile"><i data-lucide="user"></i> Profile</button>
+              <button class="dropdown-item" data-goto="settings" data-perm="settings"><i data-lucide="settings"></i> Settings</button>
               <button class="dropdown-item" id="btn-dropdown-logout" style="color:#FCA5A5;"><i data-lucide="log-out"></i> Log Out</button>
             </div>
           </div>
@@ -506,6 +506,18 @@
         <section id="view-profile" class="page-view">
           <div class="page-header-row"><h2>User Profile</h2></div>
           <div id="profile-container" class="dark-panel" style="max-width:520px;"></div>
+        </section>
+
+        <!-- ACCESS DENIED -->
+        <section id="view-access-denied" class="page-view">
+          <div class="dark-panel" style="max-width:560px; margin:2rem auto; text-align:center; padding:2rem;">
+            <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; color:#F87171; font-weight:700;">HTTP 403 &bull; Access Denied</div>
+            <h2 style="margin:0.5rem 0 0.65rem;">Restricted Workspace</h2>
+            <p id="access-denied-detail" style="font-size:0.86rem; color:var(--text-muted); margin-bottom:1.25rem;">
+              Your current role does not have permission to access this view.
+            </p>
+            <button type="button" class="btn btn-green btn-sm" id="btn-access-denied-home">Return to Authorized Workspace</button>
+          </div>
         </section>
       </main>
 

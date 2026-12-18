@@ -207,10 +207,10 @@ def start_demo_endpoint(request: Request, response: Response) -> dict[str, Any]:
 
 @app.post("/api/demo/reset")
 def reset_demo_endpoint(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
-    if not user["is_demo"]:
+    if not user["is_demo"] or (not user.get("can_switch_role") and user["role"] != "Administrator"):
         raise HTTPException(
             status_code=403,
-            detail="Demo reset is only available inside the isolated Demo Workspace.",
+            detail="Demo reset requires an Interactive Sandbox or Administrator demo session.",
         )
     summary = seed_nexora_demo(reset=True)
     return {"reset": True, "summary": summary}
@@ -241,7 +241,7 @@ def switch_demo_role_endpoint(
 # ---------------------------------------------------------------------------
 
 @app.get("/api/inbox")
-def list_inbox(_user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+def list_inbox(_user: dict[str, Any] = Depends(require_roles("Administrator", "Employee"))) -> dict[str, Any]:
     emails = load_inbox()
     summaries = [
         {
@@ -262,7 +262,7 @@ def list_inbox(_user: dict[str, Any] = Depends(get_current_user)) -> dict[str, A
 @app.get("/api/emails/search")
 def search_emails_endpoint(
     q: str = Query(..., min_length=1, max_length=200),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: dict[str, Any] = Depends(require_roles("Administrator", "Employee")),
 ) -> dict[str, Any]:
     decision = evaluate_tool_call(
         tool_name="search_email",
@@ -289,7 +289,7 @@ def search_emails_endpoint(
 @app.get("/api/emails/{email_id}")
 def read_email_endpoint(
     email_id: str,
-    user: dict[str, Any] = Depends(get_current_user),
+    user: dict[str, Any] = Depends(require_roles("Administrator", "Employee")),
 ) -> dict[str, Any]:
     decision = evaluate_tool_call(
         tool_name="read_email",
@@ -317,7 +317,7 @@ def read_email_endpoint(
 
 
 @app.get("/api/outbox")
-def list_outbox(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+def list_outbox(user: dict[str, Any] = Depends(require_roles("Administrator", "Employee"))) -> dict[str, Any]:
     emails = fetch_outbox_emails(org_id=user["org_id"])
     return {"count": len(emails), "emails": emails}
 
@@ -325,7 +325,7 @@ def list_outbox(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, A
 @app.post("/api/agent/request", response_model=AgentResponse)
 def agent_request_endpoint(
     payload: AgentRequest,
-    user: dict[str, Any] = Depends(get_current_user),
+    user: dict[str, Any] = Depends(require_roles("Administrator", "Employee")),
 ) -> AgentResponse:
     return run_agent_request(
         user_request=payload.user_request,
@@ -472,7 +472,9 @@ def get_audit_logs(
 
 
 @app.get("/api/dashboard/stats")
-def get_dashboard_stats(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+def get_dashboard_stats(
+    user: dict[str, Any] = Depends(require_roles("Administrator", "Security Analyst")),
+) -> dict[str, Any]:
     actor_filter = user["email"] if user["role"] == "Employee" else None
     logs = fetch_audit_logs(org_id=user["org_id"], actor_email=actor_filter, limit=1000)
     approvals = fetch_approval_requests(
@@ -577,7 +579,9 @@ def get_evaluation_results(
 # ---------------------------------------------------------------------------
 
 @app.get("/api/agents")
-def list_agents(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+def list_agents(
+    user: dict[str, Any] = Depends(require_roles("Administrator", "Security Analyst")),
+) -> dict[str, Any]:
     recent = fetch_audit_logs(org_id=user["org_id"], limit=10)
     return {
         "agents": [
@@ -606,7 +610,7 @@ def list_agents(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, A
 
 @app.get("/api/policies")
 def list_policies(
-    _user: dict[str, Any] = Depends(require_roles("Administrator", "Security Analyst")),
+    _user: dict[str, Any] = Depends(require_roles("Administrator")),
 ) -> dict[str, Any]:
     policies = fetch_security_policies()
     return {"count": len(policies), "policies": policies}
@@ -684,7 +688,9 @@ def change_member_role(
 
 
 @app.get("/api/settings")
-def get_settings_summary(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+def get_settings_summary(
+    user: dict[str, Any] = Depends(require_roles("Administrator")),
+) -> dict[str, Any]:
     return {
         "organization": {
             "org_id": user["org_id"],
