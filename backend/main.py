@@ -524,17 +524,30 @@ def get_dashboard_stats(
             pol = l["policy_triggered"]
             threat_categories[pol] = threat_categories.get(pol, 0) + 1
 
+    severity_counts = {
+        "CRITICAL": sum(1 for l in logs if l.get("risk_level") == "CRITICAL"),
+        "HIGH": sum(1 for l in logs if l.get("risk_level") == "HIGH"),
+        "MEDIUM": sum(1 for l in logs if l.get("risk_level") == "MEDIUM"),
+        "LOW": sum(1 for l in logs if l.get("risk_level") == "LOW"),
+    }
+    active_incidents = sum(
+        1 for l in logs if l["verdict"] == "BLOCK" or l.get("risk_level") in ("CRITICAL", "HIGH")
+    )
+
     return {
         "mode": settings.active_mode,
         "mode_label": settings.mode_label,
+        "is_synthetic_demo": bool(user.get("is_demo")),
         "total_actions": total_actions,
         "allowed_actions": allowed_actions,
         "executed_actions": executed_actions,
         "failed_executions": failed_executions,
         "blocked_actions": blocked_actions,
+        "active_incidents": active_incidents,
         "pending_approvals": pending_approvals,
         "approved_approvals": len(approved_approvals),
         "rejected_approvals": len(rejected_approvals),
+        "severity_counts": severity_counts,
         "average_firewall_latency_ms": avg_latency_ms,
         "tool_counts": tool_counts,
         "threat_categories": threat_categories,

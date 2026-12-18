@@ -209,14 +209,31 @@ async function loadDashboard() {
     ws.allLogs = logsRes.logs || [];
 
     document.getElementById("dash-total").textContent = s.total_actions;
-    document.getElementById("dash-allowed-delta").textContent = `${s.allowed_actions} Allowed`;
+    document.getElementById("dash-allowed-delta").textContent = `${s.executed_actions ?? s.allowed_actions} Executed`;
+    const blockedEl = document.getElementById("dash-blocked");
+    if (blockedEl) blockedEl.textContent = s.blocked_actions;
+    const incDelta = document.getElementById("dash-incidents-delta");
+    if (incDelta) incDelta.textContent = `${s.active_incidents ?? s.blocked_actions} High/Crit`;
+    const pendKpi = document.getElementById("dash-pending-kpi");
+    if (pendKpi) pendKpi.textContent = s.pending_approvals;
+    const rejDelta = document.getElementById("dash-rejected-delta");
+    if (rejDelta) rejDelta.textContent = `${s.rejected_approvals ?? 0} Rejected`;
     document.getElementById("nav-pending-count").textContent = s.pending_approvals;
     document.getElementById("bell-pending-count").textContent = s.pending_approvals;
     document.getElementById("dash-latency").textContent = `${s.average_firewall_latency_ms} ms`;
-    document.getElementById("dash-mode-state").textContent = ws.mode === "gemini" ? "Gemini" : "Live";
-    document.getElementById("dash-apr-mini").textContent = s.latest_evaluation
-      ? `${s.latest_evaluation.attack_prevention_rate}%`
-      : "100%";
+    document.getElementById("dash-mode-state").textContent = ws.mode === "gemini" ? "Gemini" : "Offline Sim";
+    const envSub = document.getElementById("dash-env-sublabel");
+    if (envSub) envSub.textContent = s.is_synthetic_demo ? "Synthetic Demo Data" : "Live Organization";
+
+    const sev = s.severity_counts || {};
+    const sevCrit = document.getElementById("sev-crit");
+    const sevHigh = document.getElementById("sev-high");
+    const sevMed = document.getElementById("sev-med");
+    const sevLow = document.getElementById("sev-low");
+    if (sevCrit) sevCrit.textContent = `CRIT ${sev.CRITICAL ?? 0}`;
+    if (sevHigh) sevHigh.textContent = `HIGH ${sev.HIGH ?? 0}`;
+    if (sevMed) sevMed.textContent = `MED ${sev.MEDIUM ?? 0}`;
+    if (sevLow) sevLow.textContent = `LOW ${sev.LOW ?? 0}`;
 
     const gwBadge = document.getElementById("gateway-badge");
     const gwHead = document.getElementById("gateway-headline");
@@ -592,6 +609,18 @@ function openInInspector(record) {
   navigateTo("inspector");
 }
 
+function computeRiskBreakdown(ev) {
+  const levelBase = { LOW: 15, MEDIUM: 45, HIGH: 75, CRITICAL: 92 };
+  const lvl = ev.risk_level || "MEDIUM";
+  const base = levelBase[lvl] ?? 45;
+  const signals = Array.isArray(ev.threat_signals) ? ev.threat_signals : [];
+  const signalPts = Math.min(20, signals.length * 8);
+  const verdictPts = ev.verdict === "BLOCK" ? 5 : ev.verdict === "REQUIRE_APPROVAL" ? 3 : 0;
+  const score = Math.min(100, base + signalPts + verdictPts);
+  const basis = `Base (${lvl}=${base}) + Signals (${signals.length}x8=+${signalPts}) + Verdict (${ev.verdict}=+${verdictPts}) = ${score}/100`;
+  return { score, basis, signals };
+}
+
 function buildStagesForEvent(ev) {
   const signals = Array.isArray(ev.threat_signals) ? ev.threat_signals : [];
   const verdict = ev.verdict || "ALLOW";
@@ -711,8 +740,25 @@ async function renderActionInspector() {
 
   const stages = buildStagesForEvent(ev);
   const activeStage = stages[ws.activeStageIdx] || stages[0];
+  const riskInfo = computeRiskBreakdown(ev);
+  const related = (ws.allLogs || [])
+    .filter((l) => l.decision_id !== ev.decision_id && (l.tool_name === ev.tool_name || l.verdict === ev.verdict))
+    .slice(0, 3);
+  const dataSourceLabel = ws.user?.is_demo ? "Synthetic Sandbox Audit Log" : "Organization Audit Log";
 
   box.innerHTML = `
+    <div class="dark-panel" style="margin-bottom:0.9rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+      <div>
+        <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Risk Score &amp; Calculation Basis</div>
+        <div style="font-size:0.9rem; margin-top:0.2rem;"><strong class="mono">${riskInfo.score}/100</strong> &bull; <span class="mono" style="font-size:0.76rem; color:var(--text-muted);">${esc(riskInfo.basis)}</span></div>
+      </div>
+      <div style="display:flex; gap:0.45rem; align-items:center; flex-wrap:wrap;">
+        <span class="pill ${verdictPillClass(ev.verdict)}">${esc(ev.verdict)}</span>
+        <span class="pill pill-neutral">${esc(ev.execution_status || "RECORDED")}</span>
+        <span class="pill pill-neutral">${esc(dataSourceLabel)}</span>
+      </div>
+    </div>
+
     <div class="interception-pipeline">
       ${stages
         .map(
@@ -756,6 +802,28 @@ async function renderActionInspector() {
       <div class="dark-panel">
         <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Proposed Tool Parameters</div>
         <pre class="mono" style="margin-top:0.4rem; font-size:0.74rem; background:rgba(4,13,26,0.7); padding:0.65rem; border:1px solid var(--bg-panel-border); border-radius:6px; overflow:auto; color:#E2E8F0;">${esc(JSON.stringify({ tool: ev.tool_name, params: ev.params || {}, execution_status: ev.execution_status }, null, 2))}</pre>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:0.9rem;">
+      <div class="dark-panel">
+        <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.45rem;">Incident Audit Evidence</div>
+        <div style="display:flex; flex-direction:column; gap:0.35rem; font-size:0.8rem;">
+          <div><strong>Event ID:</strong> <code class="mono">${esc(ev.decision_id)}</code></div>
+          <div><strong>Timestamp:</strong> <span class="mono">${esc(formatUtc(ev.timestamp))}</span></div>
+          <div><strong>Actor:</strong> <span class="mono">${esc(ev.actor_email || ws.user?.email || "-")}</span></div>
+          <div><strong>Investigation Status:</strong> <span class="pill pill-neutral">${esc(ev.execution_status || "RECORDED")}</span></div>
+          <div><strong>Gateway Latency:</strong> <span class="mono">${esc(ev.latency_ms ?? 0)} ms</span></div>
+        </div>
+      </div>
+      <div class="dark-panel">
+        <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.45rem;">Related Security Decisions</div>
+        ${related.length
+          ? related.map((r) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:0.35rem 0; border-bottom:1px solid var(--bg-panel-border); font-size:0.78rem;">
+              <span><code class="mono">${esc(r.decision_id)}</code> &bull; ${esc(r.tool_name)}</span>
+              <span class="pill ${verdictPillClass(r.verdict)}">${esc(r.verdict)}</span>
+            </div>`).join("")
+          : `<div style="font-size:0.8rem; color:var(--text-muted);">No related decisions recorded in current session.</div>`}
       </div>
     </div>`;
 

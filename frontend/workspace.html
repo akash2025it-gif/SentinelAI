@@ -134,33 +134,33 @@
             </div>
             <div class="kpi-light-card">
               <div class="kpi-left">
-                <div class="kpi-icon-circle"><i data-lucide="users"></i></div>
+                <div class="kpi-icon-circle" style="background:rgba(239,68,68,0.12); color:#DC2626;"><i data-lucide="shield-alert"></i></div>
                 <div>
-                  <div class="kpi-num">3</div>
-                  <div class="kpi-lbl">Security Roles</div>
+                  <div class="kpi-num" id="dash-blocked">0</div>
+                  <div class="kpi-lbl">Blocked Threats</div>
                 </div>
               </div>
-              <span class="kpi-delta">+0%</span>
+              <span class="kpi-delta" id="dash-incidents-delta">0 Incidents</span>
             </div>
             <div class="kpi-light-card">
               <div class="kpi-left">
-                <div class="kpi-icon-circle"><i data-lucide="layers"></i></div>
+                <div class="kpi-icon-circle" style="background:rgba(245,158,11,0.14); color:#D97706;"><i data-lucide="clock"></i></div>
                 <div>
-                  <div class="kpi-num">4</div>
-                  <div class="kpi-lbl">Inspection Layers</div>
+                  <div class="kpi-num" id="dash-pending-kpi">0</div>
+                  <div class="kpi-lbl">Pending Approvals</div>
                 </div>
               </div>
-              <span class="kpi-delta" id="dash-latency">0 ms</span>
+              <span class="kpi-delta" id="dash-rejected-delta">0 Rejected</span>
             </div>
             <div class="kpi-light-card">
               <div class="kpi-left">
                 <div class="kpi-icon-circle green"><i data-lucide="activity"></i></div>
                 <div>
                   <div class="kpi-num" id="dash-mode-state">Live</div>
-                  <div class="kpi-lbl">Demo Environment</div>
+                  <div class="kpi-lbl" id="dash-env-sublabel">Synthetic Sandbox</div>
                 </div>
               </div>
-              <span class="kpi-delta" id="dash-apr-mini">100%</span>
+              <span class="kpi-delta" id="dash-latency">0 ms</span>
             </div>
           </div>
 
@@ -208,6 +208,13 @@
                 <li><i data-lucide="check-circle-2"></i><span>Action Audit Logging</span></li>
                 <li><i data-lucide="check-circle-2"></i><span>Real-time Monitoring</span></li>
               </ul>
+              <div id="dash-severity-strip" style="margin-top:0.85rem; padding-top:0.75rem; border-top:1px solid var(--bg-panel-border); display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center;">
+                <span style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; margin-right:0.25rem;">Severity:</span>
+                <span class="pill pill-block" id="sev-crit">CRIT 0</span>
+                <span class="pill pill-approval" id="sev-high">HIGH 0</span>
+                <span class="pill pill-neutral" id="sev-med">MED 0</span>
+                <span class="pill pill-allow" id="sev-low">LOW 0</span>
+              </div>
             </div>
           </div>
 
