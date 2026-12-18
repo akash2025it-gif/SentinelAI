@@ -7,23 +7,74 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from fastapi import Depends, HTTPException, Request, status
 
+from backend.config import has_shared_persistent_db
 from backend.database import get_connection, init_db
 
 SESSION_TTL_HOURS = 12
 COOKIE_NAME = "sentinel_session"
-_SESSION_SECRET = os.getenv("SESSION_SECRET", "sentinelai-cryonex-session-key-2026").encode("utf-8")
+MIN_SESSION_SECRET_LEN = 32
+_WEAK_SECRETS = {
+    "secret",
+    "changeme",
+    "password",
+    "test",
+    "dev-secret",
+    "sentinelai-cryonex-session-key-2026",
+}
+_DEV_EPHEMERAL_KEY: Optional[bytes] = None
+
+
+def is_production_env() -> bool:
+    """Return True when running in a deployed/production environment."""
+    app_env = os.getenv("APP_ENV", "").strip().lower()
+    return bool(
+        os.getenv("VERCEL")
+        or os.getenv("RENDER")
+        or app_env in ("prod", "production")
+    )
+
+
+def validate_session_secret() -> bytes:
+    """
+    Validate and return the HMAC signing key for session cookies.
+    Fails securely in production if SESSION_SECRET is missing or weak.
+    In local development/testing without SESSION_SECRET, uses an ephemeral
+    per-process CSPRNG key (never a hardcoded fallback).
+    """
+    global _DEV_EPHEMERAL_KEY
+    raw = os.getenv("SESSION_SECRET", "").strip()
+    if raw:
+        if len(raw) < MIN_SESSION_SECRET_LEN or raw.lower() in _WEAK_SECRETS:
+            raise RuntimeError(
+                f"Insecure SESSION_SECRET: must be at least {MIN_SESSION_SECRET_LEN} characters and not a weak placeholder."
+            )
+        return raw.encode("utf-8")
+
+    if is_production_env():
+        raise RuntimeError(
+            "SESSION_SECRET environment variable is required in production and cannot be empty."
+        )
+
+    if _DEV_EPHEMERAL_KEY is None:
+        _DEV_EPHEMERAL_KEY = secrets.token_bytes(32)
+    return _DEV_EPHEMERAL_KEY
+
+
+def _get_session_secret() -> bytes:
+    return validate_session_secret()
 
 
 def _sign_session_token(payload: dict[str, Any]) -> str:
     raw = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
     b64 = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
-    sig = hmac.new(_SESSION_SECRET, b64.encode("ascii"), hashlib.sha256).hexdigest()
+    sig = hmac.new(_get_session_secret(), b64.encode("ascii"), hashlib.sha256).hexdigest()
     return f"{b64}.{sig}"
 
 
@@ -32,7 +83,7 @@ def _verify_session_token(token: str) -> Optional[dict[str, Any]]:
         return None
     try:
         b64, sig = token.split(".", 1)
-        expected = hmac.new(_SESSION_SECRET, b64.encode("ascii"), hashlib.sha256).hexdigest()
+        expected = hmac.new(_get_session_secret(), b64.encode("ascii"), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(sig, expected):
             return None
         padding = "=" * (-len(b64) % 4)
@@ -233,23 +284,37 @@ def create_session(user_id: str, org_id: str, role: str, is_demo: bool = False) 
 
 
 def _hydrate_serverless_session(token: str, payload: dict[str, Any]) -> None:
-    """Re-hydrate SQLite state on a fresh serverless instance from a verified signed cookie."""
+    """
+    Hydrate ONLY isolated synthetic demo sessions on a fresh serverless instance.
+    Never hydrate non-demo accounts, memberships, or roles from signed cookie claims.
+    """
+    is_demo = bool(payload.get("demo"))
+    oid = str(payload.get("oid", ""))
+    if not is_demo or not (oid == "demo-nexora-tech" or oid.startswith("demo-org-")):
+        return
+
     init_db()
     now_iso = _now().isoformat()
     exp_iso = datetime.fromtimestamp(int(payload["exp"]), tz=timezone.utc).isoformat()
     uid = payload["uid"]
-    oid = payload["oid"]
     role = payload["role"]
-    is_demo = bool(payload.get("demo"))
+    if role not in ROLE_PERMISSIONS:
+        return
 
     with get_connection() as conn:
+        existing_org = conn.execute(
+            "SELECT is_demo FROM organizations WHERE org_id = ?", (oid,)
+        ).fetchone()
+        if existing_org and not bool(existing_org["is_demo"]):
+            return
+
         conn.execute(
-            "INSERT OR IGNORE INTO organizations (org_id, name, slug, is_demo, created_at) VALUES (?, ?, ?, ?, ?)",
-            (oid, payload.get("on", "SentinelAI Workspace"), _slugify(payload.get("on", oid)), 1 if is_demo else 0, now_iso),
+            "INSERT OR IGNORE INTO organizations (org_id, name, slug, is_demo, created_at) VALUES (?, ?, ?, 1, ?)",
+            (oid, payload.get("on", "Nexora Technologies (Synthetic Demo)"), _slugify(payload.get("on", oid)), now_iso),
         )
         conn.execute(
             "INSERT OR IGNORE INTO users (user_id, full_name, email, password_hash, is_active, created_at) VALUES (?, ?, ?, ?, 1, ?)",
-            (uid, payload.get("fn", "SentinelAI User"), payload.get("em", f"{uid}@example.com"), "STATELESS_SESSION", now_iso),
+            (uid, payload.get("fn", "Demo User"), payload.get("em", f"{uid}@example.com"), "DEMO_SESSION", now_iso),
         )
         conn.execute(
             "INSERT OR IGNORE INTO memberships (membership_id, user_id, org_id, role, status, created_at) VALUES (?, ?, ?, ?, 'ACTIVE', ?)",
@@ -258,11 +323,11 @@ def _hydrate_serverless_session(token: str, payload: dict[str, Any]) -> None:
         conn.execute(
             """
             INSERT OR IGNORE INTO sessions (session_id, user_id, org_id, role, is_demo, csrf_token, expires_at, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, 1, ?, ?, ?)
             """,
-            (token, uid, oid, role, 1 if is_demo else 0, payload["csrf"], exp_iso, now_iso),
+            (token, uid, oid, role, payload["csrf"], exp_iso, now_iso),
         )
-    if is_demo and oid == "demo-nexora-tech":
+    if oid == "demo-nexora-tech":
         from backend.demo_seed import seed_nexora_demo
 
         seed_nexora_demo(reset=False)
@@ -271,41 +336,69 @@ def _hydrate_serverless_session(token: str, payload: dict[str, Any]) -> None:
 def get_session_context(session_id: str) -> Optional[dict[str, Any]]:
     if not session_id:
         return None
-    init_db()
-    with get_connection() as conn:
-        row = conn.execute(
-            """
-            SELECT s.*, u.full_name, u.email, o.name AS org_name, o.slug AS org_slug
-            FROM sessions s
-            JOIN users u ON s.user_id = u.user_id
-            JOIN organizations o ON s.org_id = o.org_id
-            WHERE s.session_id = ?
-            """,
-            (session_id,),
-        ).fetchone()
-        if not row:
-            payload = _verify_session_token(session_id)
-            if not payload:
-                return None
-            _hydrate_serverless_session(session_id, payload)
-            row = conn.execute(
-                """
-                SELECT s.*, u.full_name, u.email, o.name AS org_name, o.slug AS org_slug
+    try:
+        init_db()
+        with get_connection() as conn:
+            query = """
+                SELECT
+                    s.*,
+                    u.full_name,
+                    u.email,
+                    u.is_active AS user_is_active,
+                    o.name AS org_name,
+                    o.slug AS org_slug,
+                    o.is_demo AS org_is_demo,
+                    m.membership_id AS membership_id,
+                    m.role AS live_role,
+                    m.status AS membership_status
                 FROM sessions s
                 JOIN users u ON s.user_id = u.user_id
                 JOIN organizations o ON s.org_id = o.org_id
+                LEFT JOIN memberships m ON m.user_id = s.user_id AND m.org_id = s.org_id
                 WHERE s.session_id = ?
-                """,
-                (session_id,),
-            ).fetchone()
+            """
+            row = conn.execute(query, (session_id,)).fetchone()
             if not row:
-                return None
-        expires_at = datetime.fromisoformat(row["expires_at"])
-        if expires_at < _now():
-            conn.execute("DELETE FROM sessions WHERE session_id = ?", (session_id,))
-            return None
+                payload = _verify_session_token(session_id)
+                if not payload:
+                    return None
+                if not bool(payload.get("demo")):
+                    # Non-demo sessions must exist in the authoritative database; never hydrate from cookie claims
+                    return None
+                _hydrate_serverless_session(session_id, payload)
+                row = conn.execute(query, (session_id,)).fetchone()
+                if not row:
+                    return None
 
-    role = row["role"]
+            expires_at = datetime.fromisoformat(row["expires_at"])
+            if expires_at < _now():
+                conn.execute("DELETE FROM sessions WHERE session_id = ?", (session_id,))
+                return None
+
+            if not row["user_is_active"]:
+                conn.execute("DELETE FROM sessions WHERE session_id = ?", (session_id,))
+                return None
+
+            is_demo = bool(row["is_demo"]) and bool(row["org_is_demo"])
+            if bool(row["is_demo"]) and not bool(row["org_is_demo"]):
+                conn.execute("DELETE FROM sessions WHERE session_id = ?", (session_id,))
+                return None
+
+            if not is_demo and not has_shared_persistent_db():
+                # Fail closed for non-demo authorization in serverless environments without shared DB
+                return None
+
+            if is_demo:
+                role = row["role"]
+            else:
+                if not row["membership_id"] or row["membership_status"] != "ACTIVE":
+                    conn.execute("DELETE FROM sessions WHERE session_id = ?", (session_id,))
+                    return None
+                role = row["live_role"]
+    except sqlite3.Error:
+        # Fail closed when database is unavailable
+        return None
+
     return {
         "session_id": row["session_id"],
         "user_id": row["user_id"],
@@ -314,7 +407,7 @@ def get_session_context(session_id: str) -> Optional[dict[str, Any]]:
         "org_id": row["org_id"],
         "org_name": row["org_name"],
         "role": role,
-        "is_demo": bool(row["is_demo"]),
+        "is_demo": is_demo,
         "csrf_token": row["csrf_token"],
         "expires_at": row["expires_at"],
         "permissions": sorted(ROLE_PERMISSIONS.get(role, set())),
@@ -427,6 +520,10 @@ def update_org_member_role(
             raise KeyError("Member not found in your organization.")
         conn.execute(
             "UPDATE memberships SET role = ? WHERE org_id = ? AND user_id = ?",
+            (new_role, org_id, target_user_id),
+        )
+        conn.execute(
+            "UPDATE sessions SET role = ? WHERE org_id = ? AND user_id = ?",
             (new_role, org_id, target_user_id),
         )
     return {"user_id": target_user_id, "role": new_role}

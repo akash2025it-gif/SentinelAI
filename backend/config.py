@@ -11,9 +11,27 @@ except ImportError:  # pragma: no cover
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 FRONTEND_DIR = BASE_DIR / "frontend"
-DB_PATH = Path("/tmp/sentinelai.db") if os.getenv("VERCEL") else (BASE_DIR / "sentinelai.db")
 
 load_dotenv(BASE_DIR / ".env")
+
+_SHARED_DB_ENV = os.getenv("SENTINELAI_SHARED_DB_PATH", "").strip()
+DB_PATH = (
+    Path(_SHARED_DB_ENV)
+    if _SHARED_DB_ENV
+    else (Path("/tmp/sentinelai.db") if os.getenv("VERCEL", "").strip() else (BASE_DIR / "sentinelai.db"))
+)
+
+
+def has_shared_persistent_db() -> bool:
+    """
+    Return True only when running with an actual persistent SQLite database
+    outside ephemeral serverless environments.
+    On Vercel (VERCEL set to a non-empty value), neither DATABASE_URL nor
+    SENTINELAI_SHARED_DB_PATH provides shared persistent storage for sqlite3.
+    """
+    if os.getenv("VERCEL", "").strip():
+        return False
+    return True
 
 
 class Settings:
