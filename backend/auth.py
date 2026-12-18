@@ -101,6 +101,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         "agents",
         "policies",
         "simulation",
+        "inspector",
         "approvals",
         "logs",
         "analytics",
@@ -110,9 +111,9 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
     },
     "Security Analyst": {
         "dashboard",
-        "assistant",
         "agents",
         "simulation",
+        "inspector",
         "approvals",
         "logs",
         "analytics",

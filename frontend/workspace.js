@@ -84,9 +84,10 @@ async function bootstrapWorkspace() {
     renderTopbar();
     applyRoleNavigation();
 
-    const rawPath = window.location.pathname.replace(/^\/app\/?/, "") || "dashboard";
+    const rawPath = window.location.pathname.replace(/^\/app\/?/, "");
+    const defaultPage = ws.user.role === "Employee" ? "assistant" : "dashboard";
     const valid = new Set(["dashboard", "assistant", "simulation", "inspector", "approvals", "logs", "analytics", "policies", "settings", "profile"]);
-    navigateTo(valid.has(rawPath) ? rawPath : "dashboard", false);
+    navigateTo(rawPath ? (valid.has(rawPath) ? rawPath : defaultPage) : defaultPage, false);
     refreshIcons();
   } catch {
     window.location.href = "/login";
@@ -129,32 +130,50 @@ function renderTopbar() {
     }
   }
   if (resetBtn) {
-    resetBtn.style.display = ws.user.is_demo ? "inline-flex" : "none";
+    resetBtn.style.display = (ws.user.is_demo && (ws.user.can_switch_role || ws.user.role === "Administrator")) ? "inline-flex" : "none";
   }
 }
 
+function hasPagePermission(page) {
+  const perms = new Set(ws.user?.permissions || []);
+  return (
+    perms.has(page) ||
+    (page === "logs" && perms.has("own_logs")) ||
+    (page === "approvals" && perms.has("own_approvals")) ||
+    (page === "inspector" && perms.has("dashboard")) ||
+    page === "profile"
+  );
+}
+
 function applyRoleNavigation() {
-  const perms = new Set(ws.user.permissions || []);
   document.querySelectorAll(".nav-btn[data-perm]").forEach((btn) => {
-    const p = btn.dataset.perm;
-    const allowed =
-      perms.has(p) ||
-      (p === "logs" && perms.has("own_logs")) ||
-      (p === "approvals" && perms.has("own_approvals"));
-    btn.style.display = allowed ? "flex" : "none";
+    btn.style.display = hasPagePermission(btn.dataset.perm) ? "flex" : "none";
+  });
+  document.querySelectorAll("[data-goto]").forEach((el) => {
+    const target = el.dataset.perm || el.dataset.goto;
+    el.style.display = hasPagePermission(target) ? "" : "none";
   });
 }
 
 function navigateTo(page, pushState = true) {
-  const perms = new Set(ws.user?.permissions || []);
-  const canAccess =
-    perms.has(page) ||
-    (page === "logs" && perms.has("own_logs")) ||
-    (page === "approvals" && perms.has("own_approvals")) ||
-    page === "inspector" ||
-    page === "profile";
+  if (!hasPagePermission(page)) {
+    if (page === "dashboard" && ws.user?.role === "Employee") {
+      return navigateTo("assistant", pushState);
+    }
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".page-view").forEach((v) => {
+      v.classList.toggle("active", v.id === "view-access-denied");
+    });
+    document.getElementById("ws-sidebar")?.classList.remove("open");
+    document.getElementById("user-dropdown")?.classList.remove("open");
+    const detail = document.getElementById("access-denied-detail");
+    if (detail) {
+      detail.textContent = `Role "${ws.user?.role || "Unknown"}" is not authorized to access "/app/${page}".`;
+    }
+    return;
+  }
 
-  const target = canAccess ? page : "assistant";
+  const target = page;
 
   document.querySelectorAll(".nav-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.page === target);
@@ -1022,8 +1041,19 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("user-dropdown").classList.toggle("open");
   });
 
+  document.getElementById("btn-access-denied-home")?.addEventListener("click", () => {
+    const home = ws.user?.role === "Employee" ? "assistant" : "dashboard";
+    navigateTo(home);
+  });
+
   document.getElementById("btn-dropdown-logout")?.addEventListener("click", async () => {
     await api("/api/auth/logout", { method: "POST", body: JSON.stringify({}) }).catch(() => {});
+    ws.user = null;
+    ws.allLogs = [];
+    ws.inbox = [];
+    ws.outbox = [];
+    ws.lastAgentLog = null;
+    ws.inspectedEvent = null;
     window.location.href = "/login";
   });
 
