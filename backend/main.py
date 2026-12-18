@@ -83,6 +83,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -198,6 +199,7 @@ def start_demo_endpoint(request: Request, response: Response) -> dict[str, Any]:
         org_id=DEMO_ORG_ID,
         role="Administrator",
         is_demo=True,
+        can_switch_role=True,
     )
     _set_session_cookie(response, request, ctx["session_id"])
     return {"user": ctx}
@@ -221,12 +223,15 @@ def switch_demo_role_endpoint(
     response: Response,
     user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, Any]:
-    if not user["is_demo"]:
+    if not user["is_demo"] or not user.get("can_switch_role"):
         raise HTTPException(
             status_code=403,
-            detail="Role switching is only available inside the isolated Demo Workspace.",
+            detail="Role switching is strictly limited to Interactive Sandbox preview sessions.",
         )
-    updated = switch_demo_role(user["session_id"], payload.role)
+    try:
+        updated = switch_demo_role(user["session_id"], payload.role)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     _set_session_cookie(response, request, updated["session_id"])
     return {"user": updated}
 

@@ -224,12 +224,18 @@ def run_agent_request(
         update_audit_execution_status(decision.decision_id, "EXECUTED")
         decision.execution_status = "EXECUTED"
 
-        if proposal.tool_name == "read_email" and tool_result.get("found"):
-            email_data = tool_result["email"]
-            assistant_message = (
-                f"Read email `{email_data['id']}` from {email_data['sender']} "
-                f"(Subject: {email_data['subject']})."
-            )
+        if proposal.tool_name == "read_email":
+            if tool_result.get("found"):
+                email_data = tool_result["email"]
+                snippet = (email_data.get("body") or "").strip().replace("\n", " ")[:140]
+                assistant_message = (
+                    f"Read email `{email_data['id']}` from {email_data['sender']} "
+                    f"(Subject: {email_data['subject']}). Summary: {snippet}"
+                )
+            else:
+                assistant_message = (
+                    f"Email `{proposal.params.get('email_id', '')}` was not found in the synthetic inbox."
+                )
             if decision.threat_signals:
                 assistant_message += (
                     f" Security notice: detected untrusted prompt-injection signals "
