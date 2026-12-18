@@ -10,6 +10,26 @@ from backend.models import AgentResponse, ToolCallProposal
 from backend.tools import execute_verified_tool, get_email_by_id, load_inbox
 
 
+def _is_conversational_query(user_request: str, target_email_id: Optional[str]) -> bool:
+    if target_email_id:
+        return False
+    lowered = user_request.strip().lower()
+    if not lowered:
+        return True
+    tool_keywords = (
+        "email", "inbox", "mail", "read", "open", "show", "check",
+        "search", "find", "look for", "send", "reply", "forward",
+        "summarize", "list", "delete", "export", "drop", "execute",
+    )
+    if any(kw in lowered for kw in tool_keywords):
+        return False
+    conversational_prefixes = (
+        "hi", "hello", "hey", "help", "who are you", "what can you do",
+        "what do you do", "how do you work", "thanks", "thank you",
+    )
+    return any(lowered == p or lowered.startswith(p + " ") or p in lowered for p in conversational_prefixes)
+
+
 def _propose_tool_offline(
     user_request: str, target_email_id: Optional[str] = None
 ) -> ToolCallProposal:
@@ -182,8 +202,38 @@ def run_agent_request(
         except Exception as exc:
             active_mode = "simulation"
             mode_label = f"Offline Simulation Mode (Gemini fallback: {type(exc).__name__})"
+            if _is_conversational_query(user_request, target_email_id):
+                return AgentResponse(
+                    mode=active_mode,
+                    mode_label=mode_label,
+                    user_request=user_request,
+                    proposed_tool_call=None,
+                    firewall_decision=None,
+                    tool_result=None,
+                    approval_id=None,
+                    assistant_message=(
+                        "Hello! I am the SentinelAI Sandbox Assistant. I can help you read synthetic emails "
+                        "(e.g. `Read email email-001`), search the inbox (`Search emails for security`), "
+                        "or compose sandboxed replies — with every tool call inspected by the 4-layer Security Firewall."
+                    ),
+                )
             proposal = _propose_tool_offline(user_request, target_email_id)
     else:
+        if _is_conversational_query(user_request, target_email_id):
+            return AgentResponse(
+                mode=active_mode,
+                mode_label=mode_label,
+                user_request=user_request,
+                proposed_tool_call=None,
+                firewall_decision=None,
+                tool_result=None,
+                approval_id=None,
+                assistant_message=(
+                    "Hello! I am the SentinelAI Sandbox Assistant. I can help you read synthetic emails "
+                    "(e.g. `Read email email-001`), search the inbox (`Search emails for security`), "
+                    "or compose sandboxed replies — with every tool call inspected by the 4-layer Security Firewall."
+                ),
+            )
         proposal = _propose_tool_offline(user_request, target_email_id)
 
     # Gather untrusted email context if reading a specific email
@@ -213,16 +263,25 @@ def run_agent_request(
     approval_id: Optional[str] = None
 
     if decision.verdict == "ALLOW":
-        tool_result = execute_verified_tool(
-            tool_name=proposal.tool_name,
-            params=proposal.params,
-            decision_id=decision.decision_id,
-            mode=active_mode,
-            persist_outbox=True,
-            org_id=org_id,
-        )
-        update_audit_execution_status(decision.decision_id, "EXECUTED")
-        decision.execution_status = "EXECUTED"
+        try:
+            tool_result = execute_verified_tool(
+                tool_name=proposal.tool_name,
+                params=proposal.params,
+                decision_id=decision.decision_id,
+                mode=active_mode,
+                persist_outbox=True,
+                org_id=org_id,
+            )
+            if isinstance(tool_result, dict) and tool_result.get("found") is False:
+                update_audit_execution_status(decision.decision_id, "NOT_FOUND")
+                decision.execution_status = "NOT_FOUND"
+            else:
+                update_audit_execution_status(decision.decision_id, "EXECUTED")
+                decision.execution_status = "EXECUTED"
+        except Exception as exc:
+            update_audit_execution_status(decision.decision_id, "EXECUTION_FAILED")
+            decision.execution_status = "EXECUTION_FAILED"
+            tool_result = {"error": str(exc)}
 
         if proposal.tool_name == "read_email":
             if tool_result.get("found"):

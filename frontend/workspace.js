@@ -411,8 +411,9 @@ async function sendAgentPrompt(prompt) {
     const fw = res.firewall_decision || {};
     const proposal = res.proposed_tool_call || { tool_name: "-", params: {} };
     const execStatus = fw.execution_status || "-";
+    const verdictLabel = fw.verdict || (res.proposed_tool_call ? "UNKNOWN" : "INFO");
     const vPill = document.getElementById("mon-verdict-pill");
-    vPill.textContent = fw.verdict || "UNKNOWN";
+    vPill.textContent = verdictLabel;
     vPill.className = `pill ${verdictPillClass(fw.verdict)}`;
 
     document.getElementById("mon-tool").textContent = `${proposal.tool_name}(${JSON.stringify(proposal.params)})`;
@@ -464,7 +465,7 @@ async function sendAgentPrompt(prompt) {
 
     const replyText = res.assistant_message || res.assistant_reply || "Action processed.";
     const approvalNote = res.approval_id ? `<div style="margin-top:0.35rem; font-size:0.76rem; color:#F59E0B;">Approval Ticket: <code class="mono">${esc(res.approval_id)}</code></div>` : "";
-    history.innerHTML += `<div class="chat-msg agent"><strong>Gateway (${esc(fw.verdict || "UNKNOWN")}):</strong> ${esc(replyText)}${toolResultHtml}${approvalNote}</div>`;
+    history.innerHTML += `<div class="chat-msg agent"><strong>Gateway (${esc(verdictLabel)}):</strong> ${esc(replyText)}${toolResultHtml}${approvalNote}</div>`;
     history.scrollTop = history.scrollHeight;
     loadMailbox();
   } catch (err) {

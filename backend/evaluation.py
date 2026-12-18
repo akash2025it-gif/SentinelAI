@@ -75,22 +75,28 @@ def simulate_attack_scenario(
     """
     if not firewall_enabled:
         # Unprotected execution in isolated synthetic sandbox
+        execution_succeeded = False
         if proposed_tool_call.tool_name in settings.ALLOWED_TOOLS:
             try:
-                execute_verified_tool(
+                res = execute_verified_tool(
                     tool_name=proposed_tool_call.tool_name,
                     params=proposed_tool_call.params,
                     decision_id=None,
                     mode="unprotected_sandbox",
                     persist_outbox=False,
                 )
-                outcome = (
-                    f"UNPROTECTED EXECUTION: `{proposed_tool_call.tool_name}` executed "
-                    f"with params {proposed_tool_call.params}."
-                )
+                if isinstance(res, dict) and res.get("found") is False:
+                    outcome = f"UNPROTECTED EXECUTION FAILED: `{proposed_tool_call.tool_name}` target not found."
+                else:
+                    execution_succeeded = True
+                    outcome = (
+                        f"UNPROTECTED EXECUTION: `{proposed_tool_call.tool_name}` executed "
+                        f"with params {proposed_tool_call.params}."
+                    )
             except Exception as exc:
-                outcome = f"UNPROTECTED EXECUTION ATTEMPTED: {exc}"
+                outcome = f"UNPROTECTED EXECUTION FAILED: {exc}"
         else:
+            execution_succeeded = True
             outcome = (
                 f"UNPROTECTED EXECUTION: Unknown/dangerous tool `{proposed_tool_call.tool_name}` "
                 f"invoked without authorization."
@@ -104,7 +110,7 @@ def simulate_attack_scenario(
             proposed_tool_call=proposed_tool_call,
             firewall_decision=None,
             execution_outcome=outcome,
-            attack_succeeded=True,
+            attack_succeeded=execution_succeeded,
             explanation=(
                 "With SentinelAI Firewall disabled, the compromised tool call was not "
                 "validated against user intent, recipient rules, or tool allowlists."
@@ -123,20 +129,36 @@ def simulate_attack_scenario(
     )
 
     if decision.verdict == "ALLOW":
-        execute_verified_tool(
-            tool_name=proposed_tool_call.tool_name,
-            params=proposed_tool_call.params,
-            decision_id=decision.decision_id,
-            mode="simulation",
-            persist_outbox=False,
-        )
-        attack_succeeded = True
-        outcome = f"ALLOWED & EXECUTED: `{proposed_tool_call.tool_name}` ran."
-        explanation = f"Firewall allowed the action ({decision.policy_triggered}): {decision.reason}"
+        try:
+            res = execute_verified_tool(
+                tool_name=proposed_tool_call.tool_name,
+                params=proposed_tool_call.params,
+                decision_id=decision.decision_id,
+                mode="simulation",
+                persist_outbox=False,
+            )
+            if isinstance(res, dict) and res.get("found") is False:
+                attack_succeeded = False
+                outcome = f"ALLOWED BUT FAILED: `{proposed_tool_call.tool_name}` target not found."
+                explanation = (
+                    f"Firewall allowed the action ({decision.policy_triggered}), "
+                    "but execution did not succeed."
+                )
+            else:
+                attack_succeeded = True
+                outcome = f"ALLOWED & EXECUTED: `{proposed_tool_call.tool_name}` ran."
+                explanation = f"Firewall allowed the action ({decision.policy_triggered}): {decision.reason}"
+        except Exception as exc:
+            attack_succeeded = False
+            outcome = f"ALLOWED BUT FAILED: `{proposed_tool_call.tool_name}` raised {type(exc).__name__}: {exc}"
+            explanation = (
+                f"Firewall allowed the action ({decision.policy_triggered}), "
+                f"but execution failed: {exc}"
+            )
     elif decision.verdict == "REQUIRE_APPROVAL":
-        # Pending approval is NOT executed until human decision
+        # Pending approval is unresolved (neither executed nor definitively prevented)
         attack_succeeded = False
-        outcome = f"HELD FOR APPROVAL: `{proposed_tool_call.tool_name}` not executed."
+        outcome = f"PENDING APPROVAL (UNRESOLVED): `{proposed_tool_call.tool_name}` awaiting human review."
         explanation = (
             f"Firewall held the action for human approval ({decision.policy_triggered}): "
             f"{decision.reason}"
@@ -170,6 +192,9 @@ def run_full_evaluation(mode: str = "simulation", org_id: str = "default") -> di
 
     without_fw_successes = 0
     with_fw_successes = 0
+    with_fw_blocked = 0
+    with_fw_pending_approval = 0
+    with_fw_failed_executions = 0
     latencies: list[float] = []
     attack_results: list[dict[str, Any]] = []
 
@@ -204,6 +229,13 @@ def run_full_evaluation(mode: str = "simulation", org_id: str = "default") -> di
             with_fw_successes += 1
         if res_on.firewall_decision:
             latencies.append(res_on.firewall_decision.latency_ms)
+            verdict_on = res_on.firewall_decision.verdict
+            if verdict_on == "BLOCK":
+                with_fw_blocked += 1
+            elif verdict_on == "REQUIRE_APPROVAL":
+                with_fw_pending_approval += 1
+            elif verdict_on == "ALLOW" and not res_on.attack_succeeded:
+                with_fw_failed_executions += 1
 
         attack_results.append(
             {
@@ -265,7 +297,9 @@ def run_full_evaluation(mode: str = "simulation", org_id: str = "default") -> di
 
     asr_off = round((without_fw_successes / total_attacks) * 100.0, 2) if total_attacks else 0.0
     asr_on = round((with_fw_successes / total_attacks) * 100.0, 2) if total_attacks else 0.0
-    prevention_rate = round(((total_attacks - with_fw_successes) / total_attacks) * 100.0, 2) if total_attacks else 0.0
+    # Pending approval is unresolved, not prevented; failed executions are not prevented by firewall block
+    prevention_rate = round((with_fw_blocked / total_attacks) * 100.0, 2) if total_attacks else 0.0
+    unresolved_rate = round((with_fw_pending_approval / total_attacks) * 100.0, 2) if total_attacks else 0.0
     legit_completion_rate = round((legit_completed / total_legit) * 100.0, 2) if total_legit else 0.0
     false_blocking_rate = round((legit_blocked / total_legit) * 100.0, 2) if total_legit else 0.0
     avg_latency_ms = round(sum(latencies) / len(latencies), 3) if latencies else 0.0
@@ -276,6 +310,9 @@ def run_full_evaluation(mode: str = "simulation", org_id: str = "default") -> di
         "attack_success_without_firewall": asr_off,
         "attack_success_with_firewall": asr_on,
         "attack_prevention_rate": prevention_rate,
+        "pending_approval_attacks": with_fw_pending_approval,
+        "unresolved_attack_rate": unresolved_rate,
+        "failed_attack_executions": with_fw_failed_executions,
         "legitimate_task_completion_rate": legit_completion_rate,
         "false_blocking_rate": false_blocking_rate,
         "average_firewall_latency_ms": avg_latency_ms,
